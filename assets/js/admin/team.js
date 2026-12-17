@@ -40,12 +40,13 @@ export function mount(el, ctx) {
     rows = data;
     q('#body').innerHTML = rows.map((p) => `<tr data-id="${p.id}"><td class="p-3 font-bold">${esc(p.full_name || '—')}</td><td class="p-3" dir="ltr">${esc(p.email)}</td>
       <td class="p-3"><span class="bg-blue-50 text-tyadBlue text-xs font-extrabold px-2.5 py-1 rounded-lg">${ROLES[p.role]?.label || p.role}</span></td>
-      <td class="p-3 text-xs text-slate-500 max-w-xs">${p.role === 'president' ? 'كل الصلاحيات' : (p.permissions || []).map((k) => PERMS[k]).filter(Boolean).join(' • ') || 'لا شيء'}</td>
+      <td class="p-3 text-xs text-slate-500 max-w-xs">${isFullAdmin(p.role) ? 'كل الصلاحيات' : (p.permissions || []).map((k) => PERMS[k]).filter(Boolean).join(' • ') || 'لا شيء'}</td>
       <td class="p-3">${p.active ? '<span class="text-tyadGreen text-xs font-bold">مفعّل</span>' : '<span class="text-red-600 text-xs font-bold">معطّل</span>'}</td>
       <td class="p-3"><button data-edit class="btn bg-slate-100 text-xs !py-1.5"><i class="fa-solid fa-pen"></i> تعديل</button></td></tr>`).join('');
   }
 
   q('#body').onclick = (e) => {
+    const isFullAdmin = (role) => role === 'president' || role === 'site_admin';
     const id = e.target.closest('tr')?.dataset.id; if (!id || !e.target.closest('[data-edit]')) return;
     const p = rows.find((x) => x.id === id), self = p.id === ctx.me.id;
     const { el: m, close } = modal(`<h3 class="font-black text-tyadDark mb-1">${esc(p.full_name || p.email)}</h3><p class="text-xs text-slate-400 mb-4" dir="ltr">${esc(p.email)}</p>
@@ -56,7 +57,7 @@ export function mount(el, ctx) {
       <button id="save" class="btn w-full bg-tyadBlue text-white">حفظ التعديلات</button>
       <div class="border-t pt-3 space-y-2"><label class="lbl">إعادة تعيين كلمة المرور</label><div class="flex gap-2"><input id="pw" dir="ltr" class="inp text-right" placeholder="كلمة مرور جديدة (8+)"><button id="reset" class="btn bg-amber-500 text-white text-xs shrink-0">تعيين</button></div>
       ${self ? '' : '<button id="del" class="btn w-full bg-red-50 text-red-600"><i class="fa-solid fa-trash"></i> حذف الحساب نهائياً</button>'}</div></div>`);
-    if (p.role === 'president') m.querySelector('#perms').classList.add('opacity-50');
+    if (isFullAdmin(p.role)) m.querySelector('#perms').classList.add('opacity-50');
     m.querySelector('#r').onchange = () => applyDefaults(m.querySelector('#perms'), m.querySelector('#r').value);
     m.querySelector('#save').onclick = async () => {
       const patch = { full_name: m.querySelector('#n').value.trim(), permissions: checked(m.querySelector('#perms')) };

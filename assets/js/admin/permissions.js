@@ -20,9 +20,9 @@ export const ROLES = {
   vice_secretary: { label: 'نائب الكاتب العام', perms: ['members.view', 'members.edit', 'requests.approve', 'community.manage'] },
   advisor: { label: 'المستشار', perms: ['members.view'] },
   viewer: { label: 'مشاهد', perms: ['members.view'] },
-  admin: { label: 'Admin', perms: ['members.view', 'members.edit', 'members.delete', 'requests.approve', 'payments.mark', 'donations.manage', 'expenses.manage', 'community.manage', 'audit.view', 'settings.edit'] },
+  site_admin: { label: 'Admin', perms: ['members.view', 'members.edit', 'members.delete', 'requests.approve', 'payments.mark', 'donations.manage', 'expenses.manage', 'community.manage', 'audit.view', 'settings.edit'] },
 };
 export const POSITIONS = ['الرئيس', 'نائب الرئيس', 'أمين المال', 'نائب أمين المال', 'الكاتب العام', 'نائب الكاتب العام', 'المستشار'];
-export const can = (me, p) => !!me && me.active && (me.role === 'president' || (me.permissions || []).includes(p));
+export const can = (me, p) => !!me && me.active && (me.role === 'president' || me.role === 'site_admin' || (me.permissions || []).includes(p));
 export const permCheckboxes = (selected = [], name = 'perm') =>
   Object.entries(PERMS).map(([k, l]) => `<label class="flex items-center gap-2 text-xs font-bold text-slate-700"><input type="checkbox" name="${name}" value="${k}" ${selected.includes(k) ? 'checked' : ''}> ${l}</label>`).join('');
