@@ -16,6 +16,10 @@ body {
     background: linear-gradient(90deg, #1D63B8 0%, #1EA83C 50%, #F37021 100%)
 }
 
+td {
+    text-wrap: nowrap;
+}
+
 .inp {
     width: 100%;
     padding: .6rem .9rem;
