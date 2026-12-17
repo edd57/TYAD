@@ -15,7 +15,7 @@ $('logout').onclick = () => sb.auth.signOut();
 $('copyLink').onclick = () => copyText(location.origin + '/register');
 
 const TABS = [
-  { id: 'dashboard', icon: 'fa-chart-pie', label: 'لوحة القيادة', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark', 'donations.manage', 'expenses.manage', 'community.manage', 'audit.view', 'settings.edit'], load: () => import('./dashboard.js') },
+  { id: 'dashboard', icon: 'fa-chart-pie', label: 'إحصائيات عامة', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark', 'donations.manage', 'expenses.manage', 'community.manage', 'audit.view', 'settings.edit'], load: () => import('./dashboard.js') },
   { id: 'members', icon: 'fa-users', label: 'المنخرطون', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark'], badge: 'requests', load: () => import('./members.js') },
   { id: 'donations', icon: 'fa-hand-holding-heart', label: 'التبرعات', any: ['donations.manage'], badge: 'donations', load: () => import('./donations.js') },
   { id: 'expenses', icon: 'fa-money-bill-transfer', label: 'المصاريف', any: ['expenses.manage'], load: () => import('./expenses.js') },

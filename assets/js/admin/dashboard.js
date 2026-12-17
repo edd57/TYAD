@@ -7,7 +7,7 @@ export function mount(el) {
   <div class="space-y-5">
     <div class="card flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="font-black text-tyadDark text-lg"><i class="fa-solid fa-chart-pie text-tyadBlue"></i>ملخص وإحصائيات والإحصائيات العامة</h2>
+        <h2 class="font-black text-tyadDark text-lg"><i class="fa-solid fa-chart-pie text-tyadBlue"></i>ملخص وإحصائيات عامة</h2>
         <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة</p>
       </div>
       <div class="flex flex-wrap gap-2">
