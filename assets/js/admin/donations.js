@@ -15,14 +15,14 @@ export function mount(el, ctx) {
       <div class="flex flex-wrap gap-2"><input id="s" class="inp !w-48" placeholder="بحث بالاسم / المادة"><select id="f" class="inp !w-auto"><option value="">كل الحالات</option><option value="pending">في الانتظار</option><option value="confirmed">مؤكدة</option><option value="rejected">مرفوضة</option></select></div>
       <div class="flex flex-wrap gap-2"><button id="xlsx" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button><button id="pdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button><button id="share" class="btn btn-secondary"><i class="fa-solid fa-share-nodes"></i> مشاركة رابط التبرعات</button>
         <button id="add" class="btn btn-add"><i class="fa-solid fa-plus"></i> تسجيل تبرع</button></div></div>
-    <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ والوقت</th><th class="p-3">المتبرع</th><th class="p-3">التبرع</th><th class="p-3">المصدر</th><th class="p-3">المرفق</th><th class="p-3">الحالة</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
+    <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">المتبرع</th><th class="p-3">التبرع</th><th class="p-3">المصدر</th><th class="p-3">المرفق</th><th class="p-3">الحالة</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
   const q = (s) => el.querySelector(s);
   let rows = [];
 
   const visible = () => { const f = q('#f').value, t = q('#s').value.trim().toLowerCase(); return rows.filter((r) => (!f || r.status === f) && (!t || [r.donor_name, r.display_name, r.item].join(' ').toLowerCase().includes(t))); };
   const spec = () => { const L = visible(), total = L.filter((r) => r.status === 'confirmed' && r.kind === 'money').reduce((s, r) => s + Number(r.amount), 0);
     return { title: 'سجل التبرعات', sheet: 'التبرعات', filename: 'donations-' + new Date().toISOString().slice(0, 10), rows: L, footer: `مجموع التبرعات المالية المؤكدة: ${total} د.م`, columns: [
-      { h: 'التاريخ والوقت', v: (r) => fmtStamp(r.donated_at) }, { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || '—' },
+      { h: 'التاريخ', v: (r) => fmtStamp(r.donated_at) }, { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || '—' },
       { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي') }, { h: 'المبلغ (د.م)', v: (r) => (r.kind === 'money' ? Number(r.amount) : '') }, { h: 'التبرع العيني', v: (r) => r.item || '' },
       { h: 'المصدر', v: (r) => METHODS[r.method] || r.method || '' }, { h: 'الحالة', v: (r) => ST[r.status][0] }, { h: 'ملاحظة', v: (r) => r.note || '' },
       { h: 'اسم العرض للعموم', v: (r) => r.display_name || 'فاعل خير', pdf: false }, { h: 'الهاتف', v: (r) => r.donor_phone || '', pdf: false }, { h: 'المرفق', v: (r) => (r.receipt_url || '').split('?')[0], pdf: false }] }; };
@@ -71,7 +71,7 @@ export function mount(el, ctx) {
       <div class="grid grid-cols-2 gap-3"><div><label class="lbl">اسم المتبرع</label><input id="dname" class="inp" value="${esc(r.donor_name || '')}"></div><div><label class="lbl">هاتف المتبرع</label><input id="phone" dir="ltr" class="inp text-right" value="${esc(r.donor_phone || '')}"></div></div>
       <div><label class="lbl">كيف يظهر اسمه للعموم؟</label><select id="mode" class="inp"><option value="anon">فاعل خير (مجهول)</option><option value="real">باسمه الحقيقي</option><option value="alias">اسم مستعار</option></select><input id="alias" class="inp mt-2 hidden" placeholder="الاسم المستعار"></div>
       <div class="grid grid-cols-2 gap-3"><div><label class="lbl">المصدر / طريقة التبرع</label><select id="method" class="inp">${Object.entries(METHODS).map(([k, v]) => `<option value="${k}" ${k === r.method ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div><label class="lbl">التاريخ والوقت</label><input id="when" type="datetime-local" class="inp" value="${toLocalInput(r.donated_at)}"></div></div>
+        <div><label class="lbl">التاريخ</label><input id="when" type="date" class="inp" value="${toLocalInput(r.donated_at)}"></div></div>
       <div><label class="lbl">مرفق (صورة أو PDF لإثبات التحويل)</label><input id="file" type="file" accept="image/*,application/pdf" class="text-xs w-full">${r.receipt_url ? `<p class="text-xs mt-1">المرفق الحالي: ${attachLink(r.receipt_url)} <span class="text-slate-400">(اختيار ملف جديد يستبدله)</span></p>` : ''}</div>
       <div><label class="lbl">ملاحظة (داخلية)</label><textarea id="note" rows="2" class="inp">${esc(r.note || '')}</textarea></div>
       <div><label class="lbl">الحالة</label><select id="status" class="inp"><option value="confirmed">مؤكد</option><option value="pending">في الانتظار</option><option value="rejected">مرفوض</option></select></div>

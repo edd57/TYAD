@@ -9,7 +9,7 @@ export function mount(el) {
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3" id="stats"></div>
     <div class="card flex flex-wrap items-center justify-between gap-2"><input id="s" class="inp !w-56" placeholder="بحث في سبب الصرف / المنفذ / التفاصيل">
       <div class="flex flex-wrap gap-2"><button id="xlsx" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button><button id="pdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button><button id="add" class="btn btn-add"><i class="fa-solid fa-plus"></i> تسجيل مصروف</button></div></div>
-    <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ والوقت</th><th class="p-3">المبلغ</th><th class="p-3">صُرف في</th><th class="p-3">المنفذ</th><th class="p-3">التفاصيل</th><th class="p-3">الإثبات</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
+    <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">المبلغ</th><th class="p-3">صُرف في</th><th class="p-3">المنفذ</th><th class="p-3">التفاصيل</th><th class="p-3">الإثبات</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
   const q = (s) => el.querySelector(s);
   let rows = [];
   const filtered = () => { const t = q('#s').value.trim().toLowerCase(); return rows.filter((r) => !t || [r.purpose, r.spent_by, r.details].join(' ').toLowerCase().includes(t)); };
@@ -30,7 +30,7 @@ export function mount(el) {
   function editor(id) {
     const r = rows.find((x) => x.id === id) || { spent_at: new Date().toISOString() };
     const { el: m, close } = modal(`<h3 class="font-black text-tyadDark mb-3">${id ? 'تعديل مصروف' : 'تسجيل مصروف'}</h3><div class="space-y-3">
-      <div class="grid grid-cols-2 gap-3"><div><label class="lbl">المبلغ المصروف (درهم) *</label><input id="amount" type="number" min="0.01" step="0.01" class="inp" value="${r.amount ?? ''}"></div><div><label class="lbl">التاريخ والوقت</label><input id="when" type="datetime-local" class="inp" value="${toLocalInput(r.spent_at)}"></div></div>
+      <div class="grid grid-cols-2 gap-3"><div><label class="lbl">المبلغ المصروف (درهم) *</label><input id="amount" type="number" min="0.01" step="0.01" class="inp" value="${r.amount ?? ''}"></div><div><label class="lbl">التاريخ</label><input id="when" type="date" class="inp" value="${toLocalInput(r.spent_at)}"></div></div>
       <div><label class="lbl">ما الذي صُرف عليه؟ *</label><input id="purpose" class="inp" placeholder="مثال: شراء كرات للمباراة" value="${esc(r.purpose || '')}"></div>
       <div><label class="lbl">المنفذ — من قام بهذا الصرف؟ *</label><input id="by" class="inp" placeholder="الاسم الكامل لمن نفّذ العملية" value="${esc(r.spent_by || '')}"></div>
       <div><label class="lbl">إثبات الأداء (صورة أو PDF)</label><input id="file" type="file" accept="image/*,application/pdf" class="text-xs w-full">${r.receipt_url ? `<p class="text-xs mt-1">الحالي: ${attachLink(r.receipt_url)} <span class="text-slate-400">(ملف جديد يستبدله)</span></p>` : ''}</div>
@@ -60,7 +60,7 @@ export function mount(el) {
   };
   const spec = () => { const L = filtered(), total = L.reduce((s, r) => s + Number(r.amount), 0);
     return { title: 'سجل المصاريف', sheet: 'المصاريف', filename: 'expenses-' + new Date().toISOString().slice(0, 10), rows: L, footer: `مجموع المصاريف: ${total} د.م`, columns: [
-      { h: 'التاريخ والوقت', v: (r) => fmtStamp(r.spent_at) }, { h: 'المبلغ (د.م)', v: (r) => Number(r.amount) }, { h: 'صُرف في', v: (r) => r.purpose }, { h: 'المنفذ', v: (r) => r.spent_by || '' }, { h: 'التفاصيل', v: (r) => r.details || '' },
+      { h: 'التاريخ', v: (r) => fmtStamp(r.spent_at) }, { h: 'المبلغ (د.م)', v: (r) => Number(r.amount) }, { h: 'صُرف في', v: (r) => r.purpose }, { h: 'المنفذ', v: (r) => r.spent_by || '' }, { h: 'التفاصيل', v: (r) => r.details || '' },
       { h: 'رابط الإثبات', v: (r) => (r.receipt_url || '').split('?')[0], pdf: false }] }; };
   const run = (btn, fn) => async () => { busy(btn, true, 'جارٍ التحضير...'); try { await fn(spec()); } catch (e) { console.error(e); toast('تعذر التصدير: ' + e.message, 'err'); } finally { busy(btn, false); } };
   q('#xlsx').onclick = run(q('#xlsx'), exportXlsx); q('#pdf').onclick = run(q('#pdf'), exportPdf);
