@@ -14,3 +14,7 @@ export const pending = () => store.members.filter((m) => m.status === 'pending')
 export const treasurerName = () => store.board.find((b) => b.board_position === 'أمين المال')?.full_name || '';
 // the number exists only once the member has paid (assigned by the database, in order of payment)
 export const code = (m) => (m.member_no ? 'TYAD-' + String(m.member_no).padStart(4, '0') : '—');
+
+export const expiryOf = (m) => { if (!m.paid_at) return ''; const d = new Date(m.paid_at + 'T12:00:00'); d.setFullYear(d.getFullYear() + 1); return d.toLocaleDateString('sv-SE'); };
+export const isExpired = (m) => !!(m.paid && m.paid_at && expiryOf(m) <= new Date().toLocaleDateString('sv-SE'));
+export const isActive = (m) => !!m.paid && !isExpired(m);

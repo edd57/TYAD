@@ -1,5 +1,5 @@
 import { sb } from './supabase.js';
-import { $, loadSettings, applyBrand, busy } from './ui.js';
+import { $, loadSettings, applyBrand, busy, normalizePhone } from './ui.js';
 
 loadSettings().then(applyBrand);
 const { data: { session } } = await sb.auth.getSession();
@@ -17,10 +17,12 @@ if (new URLSearchParams(location.search).get('reason') === 'denied') {
 $('loginForm').onsubmit = async (e) => {
   e.preventDefault();
   const btn = $('loginBtn'); busy(btn, true, 'جارٍ الدخول...');
-  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });
+  let id = $('email').value.trim();
+  if (!id.includes('@')) id = `${normalizePhone(id)}@members.tyad.local`;
+  const { error } = await sb.auth.signInWithPassword({ email: id, password: $('pw').value });
   if (error) {
     busy(btn, false);
-    $('err').textContent = 'البريد أو كلمة المرور غير صحيحة.'; $('err').classList.remove('hidden');
+    $('err').textContent = 'الهاتف/البريد أو كلمة المرور غير صحيحة.'; $('err').classList.remove('hidden');
     return;
   }
   location.replace('/admin');

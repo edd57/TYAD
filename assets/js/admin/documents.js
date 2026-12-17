@@ -1,3 +1,4 @@
+import { expiryOf } from './store.js';
 // Member card + invoice: generated ONCE (when a member is marked paid or their data changes),
 // stored in Supabase Storage (docs/<member>/...), and only displayed afterwards.
 import { sb } from '../supabase.js';
@@ -21,7 +22,7 @@ async function qrImg(text, size) {   // plain data-URL <img>, so the capture alw
 }
 
 function cardSheetHtml(m, qrHtml) {
-  const y = new Date(m.join_date || Date.now()).getFullYear(), d = fmtDate(m.paid_at || new Date());
+  const d = fmtDate(m.paid_at || new Date());
   return `<div id="cardSheet" class="bg-white" style="width:428px">
     <div class="card-pvc flex flex-col justify-between">
       <div class="tyad-gradient px-4 py-2.5 flex items-center justify-between text-white"><div class="flex items-center gap-2.5"><div data-logo class="w-11 h-11 bg-white p-1 flex items-center justify-center"></div><div><h4 data-assoc-name class="font-black text-sm leading-snug"></h4><p class="text-[10px] text-blue-100 font-bold leading-snug">TASSIRA YOUTH ASSOCIATION FOR DEVELOPMENT</p></div></div><span class="bg-tyadOrange text-[10px] font-black px-2.5 py-1.5 leading-none">بطاقة منخرط</span></div>
@@ -35,7 +36,7 @@ function cardSheetHtml(m, qrHtml) {
     <div class="card-pvc flex flex-col justify-between"><div class="tyad-bar h-2 w-full"></div>
       <div class="p-4 flex-1 flex flex-col justify-between"><div class="flex items-start justify-between gap-3"><div class="space-y-1.5 text-[11px] text-slate-600 flex-1"><p class="font-extrabold text-tyadDark text-xs leading-snug">ملاحظة هامة:</p><p class="leading-relaxed">هذه البطاقة شخصية ولا يجوز تفويتها للغير. تثبت عضوية حاملها في <b data-assoc-name></b>.</p><p class="text-[10px] text-slate-500 leading-relaxed">في حالة ضياعها يرجى إعادتها إلى مقر الجمعية.</p></div>
         <div class="text-center shrink-0"><div class="p-1.5 bg-white border border-slate-200">${qrHtml}</div><span class="text-[9px] text-slate-400 block mt-0.5 leading-snug">امسح للتحقق</span></div></div>
-        <div class="flex items-end justify-between border-t border-slate-100 pt-2"><div class="text-[10px] text-slate-500 leading-relaxed"><p>تاريخ الإصدار: <b>${d}</b></p><p>صالحة لموسم: <b>${y}/${y + 1}</b></p></div>
+        <div class="flex items-end justify-between border-t border-slate-100 pt-2"><div class="text-[10px] text-slate-500 leading-relaxed"><p>تاريخ الإصدار: <b>${d}</b></p><p>صالحة إلى غاية: <b>${fmtDate(expiryOf(m))}</b></p></div>
           <div class="text-center min-w-[120px]"><p class="text-[10px] font-extrabold text-tyadDark leading-snug">ختم وتوقيع الجمعية</p><div class="relative h-14 flex items-center justify-center"><img class="stampImg hidden absolute h-16 opacity-85" crossorigin="anonymous" alt=""><img class="sigImg hidden relative z-10 max-h-12" crossorigin="anonymous" alt=""></div></div></div></div>
       <div class="bg-slate-100 px-4 py-2 text-center text-[10px] font-bold text-tyadDark leading-snug">جمعية شباب تسيرة للتنمية — معاً من أجل تنمية شاملة ومستدامة</div></div></div>`;
 }

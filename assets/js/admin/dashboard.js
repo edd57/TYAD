@@ -1,3 +1,4 @@
+import { isActive } from './store.js';
 import { sb } from '../supabase.js';
 import { esc, toast, busy, fmtDate, loadSettings } from '../ui.js';
 import { pageHtml, section, infoTable, renderPages, signerFor, today, refCode } from './reports.js';
@@ -32,9 +33,9 @@ export function mount(el) {
   function calc() {
     const approvedMembers = snap.members.filter((m) => m.status === 'approved');
     const pendingRequests = snap.members.filter((m) => m.status === 'pending');
-    const paidMembers = approvedMembers.filter((m) => m.paid);
-    const unpaidMembers = approvedMembers.filter((m) => !m.paid);
-    const memberIncome = paidMembers.reduce((sum, m) => sum + Number(m.fee || 0), 0);
+    const paidMembers = approvedMembers.filter(isActive);
+    const unpaidMembers = approvedMembers.filter((m) => !isActive(m));
+    const memberIncome = approvedMembers.reduce((sum, m) => sum + Number(m.fees_total || 0), 0);
 
     const confirmedMoney = snap.donations.filter((d) => d.status === 'confirmed' && d.kind === 'money');
     const confirmedInKind = snap.donations.filter((d) => d.status === 'confirmed' && d.kind === 'in_kind');
@@ -84,7 +85,7 @@ export function mount(el) {
       ['التبرعات المالية المؤكدة', `${d.donationsIncome} د.م`, 'fa-hand-holding-heart', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
       ['تبرعات عينية مؤكدة', d.confirmedInKindCount, 'fa-gift', 'text-indigo-600', 'bg-indigo-50 text-indigo-600'],
       ['تبرعات قيد الانتظار', d.pendingDonCount, 'fa-clock', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'],
-      ['إجمالي المنخرطين', d.totalMembers, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'],
+      ['إجمالي الإنخراطات', d.totalMembers, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'],
       ['المنخرطون المؤدون', d.paidCount, 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
       ['غير المؤدين', d.unpaidCount, 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'],
       ['طلبات الانخراط الجديدة', d.pendingReqCount, 'fa-user-clock', 'text-amber-600', 'bg-amber-50 text-amber-600'],

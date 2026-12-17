@@ -14,6 +14,13 @@ $('who').textContent = `${me.full_name || me.email} • ${ROLES[me.role]?.label 
 $('logout').onclick = () => sb.auth.signOut();
 $('copyLink').onclick = () => copyText(location.origin + '/register');
 
+if (me.role === 'member') {
+  $('who').textContent = me.full_name;
+  $('copyLink').remove();
+  await (await import('./portal.js')).mountPortal();
+  await new Promise(() => {});
+}
+
 const TABS = [
   { id: 'dashboard', icon: 'fa-chart-pie', label: 'إحصائيات عامة', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark', 'donations.manage', 'expenses.manage', 'community.manage', 'audit.view', 'settings.edit'], load: () => import('./dashboard.js') },
   { id: 'members', icon: 'fa-users', label: 'المنخرطون', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark'], badge: 'requests', load: () => import('./members.js') },

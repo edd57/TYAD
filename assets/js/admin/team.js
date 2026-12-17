@@ -36,7 +36,7 @@ export function mount(el, ctx) {
   };
 
   async function show() {
-    const { data, error } = await sb.from('profiles').select('*').order('email');
+    const { data, error } = await sb.from('profiles').select('*').neq('role', 'member').order('email');
     if (error) return toast(error.message, 'err');
     rows = data;
     q('#body').innerHTML = rows.map((p) => `<tr data-id="${p.id}"><td class="p-3 font-bold">${esc(p.full_name || '—')}</td><td class="p-3" dir="ltr">${esc(p.email)}</td>

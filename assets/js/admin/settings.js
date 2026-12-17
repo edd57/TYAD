@@ -23,6 +23,9 @@ export function mount(el) {
       <div class="grid grid-cols-2 gap-3"><div><label class="lbl">البنك</label><input data-k="bank" class="inp"></div><div><label class="lbl">صاحب الحساب</label><input data-k="account_holder" class="inp"></div></div>
       <div><label class="lbl">RIB (24 رقماً)</label><input data-k="rib" dir="ltr" class="inp text-right"></div>
       <button id="save" class="btn w-full bg-tyadBlue text-white"><i class="fa-solid fa-floppy-disk"></i> حفظ كل الإعدادات</button></div>
+    <div class="card space-y-3"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-user-lock"></i> ما يمكن للمنخرطين رؤيته</h2>
+      ${Object.entries({ members: 'لائحة المنخرطين', activities: 'الأنشطة', donations: 'التبرعات', expenses: 'المصاريف', reports: 'تقارير الأنشطة والمصاريف', history: 'سجل العمليات' }).map(([k, l]) => `<label class="flex items-center gap-2 text-sm font-bold"><input type="checkbox" data-m="${k}"> ${l}</label>`).join('')}
+      <button id="saveAccess" class="btn w-full bg-tyadBlue text-white">حفظ صلاحيات المنخرطين</button></div>
     <div class="card space-y-3"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-palette"></i> الشعار والختم والتوقيع</h2>
       <div><label class="lbl">الشعار</label><input id="logo" type="file" accept="image/*" class="text-xs"> <button data-clear="logo" class="text-xs text-tyadBlue underline">الشعار الافتراضي</button></div>
       <div><label class="lbl">الطبع (تُزال الخلفية البيضاء تلقائياً)</label><div class="flex flex-wrap items-center gap-2"><button data-gen="#1D63B8" class="btn bg-blue-50 text-tyadBlue text-xs !py-1.5">توليد أزرق</button><button data-gen="#c0392b" class="btn bg-red-50 text-red-600 text-xs !py-1.5">توليد أحمر</button><input id="stamp" type="file" accept="image/*" class="text-xs"><button data-clear="stamp" class="text-xs text-slate-500 underline">بدون</button></div></div>
@@ -40,6 +43,7 @@ export function mount(el) {
     const p = {}; F.forEach((k) => (p[k] = q(`[data-k=${k}]`).value)); p.fee = Number(p.fee || 0); B.forEach((k) => (p[k] = q(`[data-b=${k}]`).checked));
     save(p);
   };
+  q('#saveAccess').onclick = () => save({ member_access: Object.fromEntries([...el.querySelectorAll('[data-m]')].map((c) => [c.dataset.m, c.checked])) });
   el.addEventListener('click', (e) => { const c = e.target.closest('[data-clear]'); if (c) save({ [c.dataset.clear]: null }); });
 
   const toBlob = (cv) => new Promise((r) => cv.toBlob(r, 'image/png'));
@@ -66,5 +70,5 @@ export function mount(el) {
   q('#sigSave').onclick = async () => brand('signature', new File([await toBlob(c)], 'sig.png', { type: 'image/png' }));
 
   return { show: async () => { await loadMembers(); await loadBoard(); S = await loadSettings(true);
-    F.forEach((k) => (q(`[data-k=${k}]`).value = S[k] ?? '')); B.forEach((k) => (q(`[data-b=${k}]`).checked = S[k] !== false && !!S[k])); } };
+    F.forEach((k) => (q(`[data-k=${k}]`).value = S[k] ?? '')); B.forEach((k) => (q(`[data-b=${k}]`).checked = S[k] !== false && !!S[k])); el.querySelectorAll('[data-m]').forEach((c) => (c.checked = !!S.member_access?.[c.dataset.m])); } };
 }

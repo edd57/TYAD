@@ -1,8 +1,9 @@
 import { sb } from '../supabase.js';
 import { esc, toast, fmtDate, fmtDateTime, upload, normalizePhone, dateOnly, busy } from '../ui.js';
-import { store, loadMembers, approved, pending, code } from './store.js';
+import { store, loadMembers, approved, pending, code, expiryOf, isExpired, isActive } from './store.js';
 import { POSITIONS } from './permissions.js';
 import { modal } from './modal.js';
+import { accountModal } from './account.js';
 import { showReceipt, showCard, regenerate } from './documents.js';
 import { exportXlsx, exportPdf } from './export.js';
 
@@ -29,7 +30,7 @@ export function mount(el, ctx) {
       </div>
       <div class="grid sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
         <input id="q" class="inp sm:col-span-2" placeholder="بحث بالاسم، البطاقة الوطنية، الهاتف...">
-        <select id="fPaid" class="inp"><option value="">كل الحالات</option><option value="1">مؤدى</option><option value="0">غير مؤدى</option></select>
+        <select id="fPaid" class="inp"><option value="">كل الحالات</option><option value="1">مؤدى</option><option value="0">غير مؤدى أو منتهي</option><option value="x">منتهية العضوية</option></select>
         <select id="sort" class="inp"><option value="desc">الأحدث أداءً أولاً</option><option value="asc">الأقدم أداءً أولاً</option></select>
         <select id="fTitle" class="inp sm:col-span-2"><option value="">كل الصفات</option><option>منخرط</option><option>عضو المكتب المسير</option><option>عضو نشيط</option><option>عضو شرفي</option></select></div></div>
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><div class="overflow-x-auto">
@@ -43,7 +44,7 @@ export function mount(el, ctx) {
 
   function filtered() {
     const t = q('#q').value.trim().toLowerCase(), p = q('#fPaid').value, ti = q('#fTitle').value, dir = q('#sort').value === 'asc' ? 1 : -1;
-    return approved().filter((m) => (!t || [m.full_name, m.cin, m.phone].join(' ').toLowerCase().includes(t)) && (p === '' || String(m.paid ? 1 : 0) === p) && (!ti || m.title === ti))
+    return approved().filter((m) => (!t || [m.full_name, m.cin, m.phone].join(' ').toLowerCase().includes(t)) && (p === '' || (p === 'x' ? isExpired(m) : String(isActive(m) ? 1 : 0) === p)) && (!ti || m.title === ti))
       .sort((a, b) => {
         if (a.paid_at && b.paid_at) return (a.paid_at < b.paid_at ? -1 : a.paid_at > b.paid_at ? 1 : a.member_no - b.member_no) * dir;
         if (a.paid_at) return -1; if (b.paid_at) return 1;
@@ -52,9 +53,9 @@ export function mount(el, ctx) {
   }
 
   function render() {
-    const a = approved(), paid = a.filter((m) => m.paid), pend = pending();
-    const K = [['إجمالي المنخرطين', a.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['مؤدون', paid.length, 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
-      ['في انتظار الأداء', a.length - paid.length, 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'], ['مداخيل الإنخراط', paid.reduce((s, m) => s + Number(m.fee), 0) + ' د.م', 'fa-coins', 'text-tyadBlue', 'bg-indigo-50 text-indigo-600']];
+    const a = approved(), paid = a.filter(isActive), pend = pending();
+    const K = [['إجمالي الإنخراطات', a.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['مؤدون', paid.length, 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
+      ['في انتظار الأداء', a.length - paid.length, 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'], ['مداخيل الإنخراط', a.reduce((s, m) => s + Number(m.fees_total || 0), 0) + ' د.م', 'fa-coins', 'text-tyadBlue', 'bg-indigo-50 text-indigo-600']];
     q('#kpis').innerHTML = K.map((k) => `<div class="card !p-4 flex items-center justify-between"><div><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[3]} mt-1">${k[1]}</p></div><div class="w-11 h-11 rounded-xl ${k[4]} flex items-center justify-center text-lg"><i class="fa-solid ${k[2]}"></i></div></div>`).join('');
 
     const showPend = canApprove && pend.length > 0;
@@ -79,12 +80,14 @@ export function mount(el, ctx) {
         <div><p class="font-extrabold text-tyadDark">${esc(m.full_name)}</p><p class="text-[10px] text-slate-400 font-mono">${code(m)}</p></div></div></td>
       <td class="py-2.5 px-3" dir="ltr"><p class="font-mono font-bold">${esc(m.cin)}</p><p class="text-slate-500">${esc(m.phone)}</p></td>
       <td class="py-2.5 px-3 hidden md:table-cell"><span class="bg-green-100 text-tyadGreen text-[10px] font-extrabold px-2 py-0.5 rounded-md">${esc(m.title)}</span>${m.board_position ? `<p class="text-[11px] font-bold text-tyadBlue mt-0.5"><i class="fa-solid fa-star"></i> ${esc(m.board_position)}</p>` : ''}</td>
-      <td class="py-2.5 px-3">${m.paid ? `<span class="bg-green-100 text-tyadGreen text-[11px] font-extrabold px-2.5 py-1 rounded-lg">مؤدى</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(m.paid_at)}</p>` : '<span class="bg-orange-100 text-tyadOrange text-[11px] font-extrabold px-2.5 py-1 rounded-lg">غير مؤدى</span>'}</td>
+      <td class="py-2.5 px-3">${isExpired(m) ? `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">منتهية</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(expiryOf(m))}</p>` : m.paid ? `<span class="bg-green-100 text-tyadGreen text-[11px] font-extrabold px-2.5 py-1 rounded-lg">مؤدى</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(m.paid_at)}</p><p class="text-[10px] text-slate-400">إلى ${fmtDate(expiryOf(m))}</p>` : '<span class="bg-orange-100 text-tyadOrange text-[11px] font-extrabold px-2.5 py-1 rounded-lg">غير مؤدى</span>'}</td>
       <td class="py-2.5 px-3"><div class="flex flex-wrap justify-center gap-1" data-id="${m.id}" style="min-width:75px">
         <button data-act="receipt" title="${m.paid ? 'الوصل' : 'يُصدر الوصل بعد الأداء'}" class="px-2 py-1.5 rounded-lg bg-blue-50 text-tyadBlue ${m.paid ? '' : 'opacity-40'}"><i class="fa-solid fa-receipt"></i></button>
         <button data-act="card" title="${m.paid ? 'البطاقة' : 'تُصدر البطاقة بعد الأداء'}" class="px-2 py-1.5 rounded-lg bg-green-50 text-tyadGreen ${m.paid ? '' : 'opacity-40'}"><i class="fa-solid fa-id-card"></i></button>
         ${ctx.can('payments.mark') ? `<button data-act="pay" title="تبديل الأداء" class="px-2 py-1.5 rounded-lg bg-amber-50 text-amber-700"><i class="fa-solid fa-coins"></i></button>` : ''}
+        ${isExpired(m) && ctx.can('payments.mark') ? `<button data-act="renew" title="تجديد العضوية" class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600"><i class="fa-solid fa-rotate"></i></button>` : ''}
         ${ctx.can('members.edit') ? `<button data-act="edit" title="تعديل" class="px-2 py-1.5 rounded-lg bg-slate-100"><i class="fa-solid fa-pen"></i></button>` : ''}
+        ${['president', 'site_admin'].includes(ctx.me.role) ? `<button data-act="account" title="الحساب" class="px-2 py-1.5 rounded-lg bg-indigo-50 text-indigo-600"><i class="fa-solid fa-key"></i></button>` : ''}
         ${ctx.can('members.delete') ? `<button data-act="del" title="حذف" class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600"><i class="fa-solid fa-trash"></i></button>` : ''}</div></td></tr>`).join('');
   }
   async function reload() { await loadMembers(); render(); ctx.refreshBadges(); }
@@ -114,6 +117,7 @@ export function mount(el, ctx) {
         <div class="col-span-2"><label class="lbl">العنوان</label><input name="address" class="inp"></div>
         <div><label class="lbl">الصفة</label><select name="title" class="inp"><option>منخرط</option><option>عضو المكتب المسير</option><option>عضو نشيط</option><option>عضو شرفي</option></select></div>
         <div><label class="lbl">المنصب في المكتب المسير</label><select name="board_position" class="inp"><option value="">—</option>${POSITIONS.map((p) => `<option>${p}</option>`).join('')}</select></div>
+        <div><label class="lbl">واجب الانخراط (د.م)</label><input name="fee" type="number" min="0" class="inp"></div>
         <div><label class="lbl">تاريخ الانخراط</label><input name="join_date" type="date" class="inp"></div>
         <div><label class="lbl">تاريخ الأداء</label><input name="paid_at" type="date" class="inp"></div>
         <div><label class="lbl">الأداء</label><select name="paid" class="inp"><option value="true">مؤدى</option><option value="false">غير مؤدى</option></select></div>
@@ -150,6 +154,12 @@ export function mount(el, ctx) {
     const act = b.dataset.act;
     if (act === 'receipt') return showReceipt(m);
     if (act === 'card') return showCard(m);
+    if (act === 'account') return accountModal(m);
+    if (act === 'renew') {
+      if (!confirm(`تجديد عضوية ${m.full_name} ابتداءً من اليوم (${m.fee} د.م)؟`)) return;
+      const { error } = await sb.from('members').update({ paid_at: new Date().toLocaleDateString('sv-SE') }).eq('id', id); if (error) return fail(error);
+      await reload(); await regenerate(id); return reload();
+    }
     if (act === 'edit') return openEditor(id);
     if (act === 'pay') {
       const { error } = await sb.from('members').update({ paid: !m.paid }).eq('id', id); if (error) return fail(error);
