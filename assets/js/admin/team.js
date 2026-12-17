@@ -13,6 +13,7 @@ async function manage(body) {
 const roleOptions = (sel) => Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v.label}</option>`).join('');
 const checked = (root) => [...root.querySelectorAll('input[name=perm]:checked')].map((c) => c.value);
 const applyDefaults = (root, role) => root.querySelectorAll('input[name=perm]').forEach((c) => (c.checked = ROLES[role].perms.includes(c.value)));
+const isFullAdmin = (role) => role === 'president' || role === 'site_admin';
 
 export function mount(el, ctx) {
   el.innerHTML = `<div class="space-y-5">
@@ -46,7 +47,6 @@ export function mount(el, ctx) {
   }
 
   q('#body').onclick = (e) => {
-    const isFullAdmin = (role) => role === 'president' || role === 'site_admin';
     const id = e.target.closest('tr')?.dataset.id; if (!id || !e.target.closest('[data-edit]')) return;
     const p = rows.find((x) => x.id === id), self = p.id === ctx.me.id;
     const { el: m, close } = modal(`<h3 class="font-black text-tyadDark mb-1">${esc(p.full_name || p.email)}</h3><p class="text-xs text-slate-400 mb-4" dir="ltr">${esc(p.email)}</p>
