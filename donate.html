@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صندوق التبرعات - TYAD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script><script src="/assets/js/tailwind.config.js"></script>
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body class="flex flex-col min-h-screen">
+<div id="site-header"></div>
+<main class="w-full max-w-2xl mx-auto px-4 py-8 space-y-6">
+  <div id="closed" class="hidden card text-center text-slate-500"><i class="fa-solid fa-lock text-3xl mb-2"></i><p class="font-bold">باب التبرعات مغلق حالياً.</p></div>
+  <div id="donCard" class="card sm:p-7 space-y-5">
+    <div class="flex items-center gap-3 border-b border-green-100 pb-3"><div class="w-12 h-12 rounded-xl bg-green-50 text-tyadGreen flex items-center justify-center text-xl"><i class="fa-solid fa-hand-holding-heart"></i></div>
+      <div><h1 class="text-lg font-black text-tyadDark">صندوق التبرعات</h1><p id="donNote" class="text-xs text-slate-500">كل مساهمة، مهما كانت صغيرة، تصنع فرقاً في أنشطة الجمعية.</p></div></div>
+    <form id="donForm" class="space-y-4">
+      <div><label class="lbl">مبلغ التبرع (درهم) <b class="text-red-500">*</b></label>
+        <div id="chips" class="flex flex-wrap gap-2 mb-2">
+          <button type="button" data-amt="20" class="chip px-4 py-2 rounded-xl border-2 border-slate-200 text-sm font-extrabold hover:border-tyadGreen">20 د.م</button><button type="button" data-amt="50" class="chip px-4 py-2 rounded-xl border-2 border-slate-200 text-sm font-extrabold hover:border-tyadGreen">50 د.م</button><button type="button" data-amt="100" class="chip px-4 py-2 rounded-xl border-2 border-slate-200 text-sm font-extrabold hover:border-tyadGreen">100 د.م</button><button type="button" data-amt="200" class="chip px-4 py-2 rounded-xl border-2 border-slate-200 text-sm font-extrabold hover:border-tyadGreen">200 د.م</button><button type="button" data-amt="500" class="chip px-4 py-2 rounded-xl border-2 border-slate-200 text-sm font-extrabold hover:border-tyadGreen">500 د.م</button>
+        </div><input id="amount" type="number" min="1" required class="inp" placeholder="أو أدخل مبلغاً آخر"></div>
+      <div><label class="lbl">كيف تريد أن يظهر اسمك؟</label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="cursor-pointer"><input type="radio" name="nm" value="anon" checked class="peer sr-only"><div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-tyadGreen peer-checked:bg-green-50 text-center text-xs font-bold"><i class="fa-solid fa-user-secret text-lg block mb-1"></i>فاعل خير (مجهول)</div></label>
+          <label class="cursor-pointer"><input type="radio" name="nm" value="alias" class="peer sr-only"><div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-tyadBlue peer-checked:bg-blue-50 text-center text-xs font-bold"><i class="fa-solid fa-signature text-lg block mb-1"></i>اسم مستعار</div></label>
+        </div>
+        <input id="alias" maxlength="40" class="inp mt-2 hidden" placeholder="الاسم الذي سيظهر للعموم (لا يشترط اسمك الحقيقي)"></div>
+      <div><label class="lbl">كلمة طيبة (اختياري)</label><input id="msg" maxlength="140" class="inp" placeholder="مثال: بالتوفيق للجمعية"></div>
+      <div><label class="lbl">هاتف للتواصل (اختياري، لا يُعرض للعموم)</label><input id="phone" type="tel" dir="ltr" class="inp text-right" placeholder="06XXXXXXXX"></div>
+      <div class="pt-2 border-t border-slate-100"><label class="block text-sm font-extrabold text-tyadDark mb-2.5">طريقة التسليم</label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="cursor-pointer"><input type="radio" name="pm" value="cash" checked class="peer sr-only"><div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-tyadGreen peer-checked:bg-green-50 text-center text-xs font-bold"><i class="fa-solid fa-money-bill-wave text-lg block mb-1"></i>نقداً لأمين المال</div></label>
+          <label class="cursor-pointer"><input type="radio" name="pm" value="bank" class="peer sr-only"><div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-tyadBlue peer-checked:bg-blue-50 text-center text-xs font-bold"><i class="fa-solid fa-building-columns text-lg block mb-1"></i>تحويل بنكي</div></label>
+        </div>
+        <div id="bankBox" class="hidden mt-3 p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
+          <p id="ribOff" class="text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1.5 rounded-lg text-center">الحساب البنكي قيد التفعيل. يرجى اختيار التسليم النقدي.</p>
+          <div id="ribOn" class="hidden space-y-3"><div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border"><span id="ribNum" dir="ltr" class="font-mono font-bold text-sm break-all"></span><button type="button" id="copyRib" class="shrink-0 bg-tyadBlue text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">نسخ</button></div>
+            <div><label class="lbl">إرفاق وصل التحويل</label><input type="file" id="receipt" accept="image/*" class="text-xs w-full bg-white p-2 rounded-xl border"></div></div>
+        </div>
+      </div>
+      <button id="sendBtn" class="btn w-full py-3.5 bg-tyadGreen hover:bg-green-700 text-white shadow-lg"><i class="fa-solid fa-heart"></i> تأكيد التبرع</button>
+      <p class="text-[11px] text-slate-500 text-center">يظهر تبرعك في اللائحة العامة بعد تأكيد المكتب المسير لاستلامه.</p>
+    </form>
+  </div>
+  <div id="thanks" class="hidden card text-center space-y-3 p-7 border-green-200"><div class="text-4xl text-tyadGreen"><i class="fa-solid fa-circle-check"></i></div><h2 class="text-xl font-black text-tyadDark">جزاك الله خيراً!</h2><p class="text-sm text-slate-600">تم تسجيل تبرعك، وسيتواصل معك المكتب المسير لتأكيد الاستلام عند الحاجة.</p><a href="/" class="btn bg-slate-100 w-full">العودة إلى الرئيسية</a></div>
+  <section id="listSec" class="hidden card space-y-3"><h2 class="font-black text-tyadDark flex items-center gap-2"><i class="fa-solid fa-heart text-red-500"></i> آخر المتبرعين</h2><div id="donList" class="divide-y divide-slate-100"></div></section>
+</main>
+<div id="site-footer" class="mt-auto"></div>
+<script type="module" src="/assets/js/donate.js"></script>
+</body></html>

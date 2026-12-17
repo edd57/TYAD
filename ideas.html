@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الأفكار والآراء - TYAD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script><script src="/assets/js/tailwind.config.js"></script>
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body class="flex flex-col min-h-screen">
+<div id="site-header"></div>
+<main class="w-full max-w-xl mx-auto px-4 py-8">
+  <div class="card space-y-4 border-orange-200 sm:p-7">
+    <div class="flex items-center gap-3 border-b border-orange-100 pb-3"><div class="w-12 h-12 rounded-xl bg-orange-50 text-tyadOrange flex items-center justify-center text-xl"><i class="fa-solid fa-lightbulb"></i></div>
+      <div><h1 class="text-lg font-black text-tyadDark">صندوق الأفكار والآراء</h1><p class="text-xs text-slate-500">عندك فكرة نشاط أو اقتراح لتطوير دوار تسيرة؟ شاركها مع المكتب المسير.</p></div></div>
+    <form id="ideaForm" class="space-y-3">
+      <div class="grid sm:grid-cols-2 gap-3"><input id="iName" class="inp" placeholder="الاسم (اختياري)"><input id="iPhone" type="tel" dir="ltr" class="inp text-right" placeholder="رقم الهاتف (اختياري)"></div>
+      <textarea id="iText" required rows="5" class="inp" placeholder="اكتب فكرتك أو رأيك هنا بكل حرية..."></textarea>
+      <button id="sendBtn" class="btn w-full bg-tyadOrange hover:bg-orange-600 text-white shadow"><i class="fa-solid fa-paper-plane"></i> إرسال إلى المكتب المسير</button>
+    </form>
+    <p id="thanks" class="hidden text-center text-sm font-bold text-tyadGreen"><i class="fa-solid fa-circle-check"></i> شكراً لك! وصلت فكرتك إلى المكتب المسير.</p>
+  </div>
+</main>
+<div id="site-footer" class="mt-auto"></div>
+<script type="module" src="/assets/js/ideas.js"></script>
+</body></html>

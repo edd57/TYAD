@@ -1,0 +1,4 @@
+// The anon key is PUBLIC by design (row-level security protects the data).
+// NEVER put the service_role key in any frontend file.
+export const SUPABASE_URL = "https://brtadarvfutpxyslvxhb.supabase.co";
+export const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJydGFkYXJ2ZnV0cHh5c2x2eGhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxNjY5ODIsImV4cCI6MjExMjc0Mjk4Mn0.BNvLB7cfn3Vgqsk9r24rAouJzzEMgzxkfpeS7A3GNdo";

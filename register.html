@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مكتب الانخراط - TYAD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script><script src="/assets/js/tailwind.config.js"></script>
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body class="flex flex-col min-h-screen">
+<div id="site-header"></div>
+<main class="w-full max-w-2xl mx-auto px-4 py-8 space-y-5">
+  <details class="bg-white rounded-2xl border border-blue-200 overflow-hidden">
+    <summary class="cursor-pointer px-5 py-3.5 bg-blue-50/60 text-sm font-extrabold text-tyadDark"><i class="fa-solid fa-scroll"></i> حقوق وواجبات المنخرط</summary>
+    <div class="p-5 grid sm:grid-cols-2 gap-4 text-xs leading-relaxed border-t border-blue-100">
+      <div><h4 class="font-black text-tyadGreen text-sm mb-1">الحقوق</h4><ul class="list-disc list-inside text-slate-600 space-y-1"><li>الحصول على بطاقة منخرط رسمية ووصل أداء.</li><li>الأولوية في الأنشطة والدورات التكوينية.</li><li>حق الحضور والتصويت والاقتراح في الجمع العام.</li></ul></div>
+      <div><h4 class="font-black text-tyadBlue text-sm mb-1">الواجبات</h4><ul class="list-disc list-inside text-slate-600 space-y-1"><li>احترام القانون الأساسي والنظام الداخلي.</li><li>أداء واجب الانخراط السنوي.</li><li>المساهمة في إنجاح مبادرات الجمعية.</li></ul></div>
+    </div>
+  </details>
+
+  <div id="formCard" class="card sm:p-7">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
+      <div><h1 class="text-lg font-extrabold text-tyadDark">استمارة طلب الانخراط</h1><p class="text-xs text-slate-500">يرجى ملء المعلومات بدقة لإصدار البطاقة والوصل</p></div>
+      <span class="bg-blue-50 text-tyadBlue text-xs font-extrabold px-3 py-1.5 rounded-lg border border-blue-100 shrink-0">الواجب: <span id="feeTxt">200</span> درهم</span>
+    </div>
+    <form id="regForm" class="space-y-4">
+      <div class="flex items-center gap-4 bg-slate-50 p-3 rounded-xl border border-dashed border-slate-300">
+        <div id="photoPrev" class="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden text-2xl text-slate-300 shrink-0"><i class="fa-solid fa-user"></i></div>
+        <div class="flex-1"><label class="lbl">الصورة الشخصية (لبطاقة المنخرط)</label><input type="file" id="photo" accept="image/*" class="text-xs w-full text-slate-500 file:ml-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-tyadBlue file:text-white"></div>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div><label class="lbl">الاسم الكامل <b class="text-red-500">*</b></label><input id="fName" required class="inp" placeholder=""></div>
+        <div><label class="lbl">رقم البطاقة الوطنية (CIN) <b class="text-red-500">*</b></label><input id="fCin" required dir="ltr" class="inp text-right uppercase" placeholder="EC00000"></div>
+        <div><label class="lbl">رقم الهاتف (واتساب) <b class="text-red-500">*</b></label><input id="fPhone" type="tel" required dir="ltr" class="inp text-right" placeholder="06XXXXXXXX"></div>
+        <div><label class="lbl">تاريخ الازدياد</label><input id="fBirth" type="date" class="inp"></div>
+        <div><label class="lbl">العنوان / الدوار <b class="text-red-500">*</b></label><input id="fAddr" required class="inp" value="دوار تسيرة، جماعة كماسة"></div>
+      </div>
+      <div class="pt-2 border-t border-slate-100">
+        <label class="block text-sm font-extrabold text-tyadDark mb-2.5">طريقة أداء واجب الانخراط</label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="cursor-pointer"><input type="radio" name="pm" value="cash" checked class="peer sr-only"><div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-tyadGreen peer-checked:bg-green-50 text-center"><i class="fa-solid fa-money-bill-wave text-xl text-tyadGreen"></i><div class="text-xs font-bold mt-1">أداء نقدي</div><div class="text-[10px] text-slate-500">لدى أمين المال</div></div></label>
+          <label class="cursor-pointer"><input type="radio" name="pm" value="bank" class="peer sr-only"><div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-tyadBlue peer-checked:bg-blue-50 text-center"><i class="fa-solid fa-building-columns text-xl text-tyadBlue"></i><div class="text-xs font-bold mt-1">تحويل بنكي (RIB)</div><div class="text-[10px] text-slate-500">إرسال وصل التحويل</div></div></label>
+        </div>
+        <div id="bankBox" class="hidden mt-3 p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3 text-center">
+          <p id="ribOff" class="text-xs font-bold text-amber-800 bg-amber-100 inline-block px-3 py-1.5 rounded-lg"><i class="fa-solid fa-hourglass-half"></i> الحساب البنكي قيد التفعيل. يرجى اختيار الأداء النقدي.</p>
+          <div id="ribOn" class="hidden space-y-3 text-right">
+            <div class="bg-white p-3 rounded-xl border border-blue-200"><div class="flex justify-between text-xs text-slate-500 mb-1"><span id="bankName"></span><b id="bankHolder" class="text-tyadDark"></b></div>
+              <div class="flex items-center justify-between gap-2 bg-slate-100 px-3 py-2 rounded-lg"><span id="ribNum" dir="ltr" class="font-mono font-bold text-sm text-tyadDark break-all"></span><button type="button" id="copyRib" class="shrink-0 bg-tyadBlue text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">نسخ</button></div></div>
+            <div><label class="lbl">إرفاق صورة وصل التحويل</label><input type="file" id="receipt" accept="image/*" class="text-xs w-full bg-white p-2 rounded-xl border border-blue-200"></div>
+          </div>
+        </div>
+      </div>
+      <button id="sendBtn" class="btn w-full py-3.5 bg-tyadBlue hover:bg-tyadDark text-white shadow-lg"><i class="fa-solid fa-paper-plane"></i> إرسال طلب الانخراط</button>
+    </form>
+  </div>
+
+  <div id="done" class="hidden card text-center space-y-4 p-7 border-green-200">
+    <div class="w-16 h-16 mx-auto bg-green-100 text-tyadGreen rounded-full flex items-center justify-center text-3xl"><i class="fa-solid fa-check"></i></div>
+    <h2 class="text-xl font-black text-tyadDark">تم إرسال طلبك بنجاح!</h2>
+    <p class="text-sm text-slate-600 leading-relaxed">سيراجع المكتب المسير طلبك، ثم يرسل إليك وصل الانخراط وبطاقة المنخرط عبر واتساب.</p>
+    <div class="bg-slate-50 rounded-xl p-3 border text-xs text-slate-500">رقم الطلب المرجعي: <b id="refNo" class="text-tyadBlue font-mono text-sm"></b></div>
+    <a href="/" class="btn bg-slate-100 hover:bg-slate-200 text-slate-700 w-full">العودة إلى الصفحة الرئيسية</a>
+  </div>
+</main>
+<div id="site-footer" class="mt-auto"></div>
+<script type="module" src="/assets/js/register.js"></script>
+</body></html>

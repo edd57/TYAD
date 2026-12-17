@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الدخول - TYAD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script><script src="/assets/js/tailwind.config.js"></script>
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body class="tyad-gradient min-h-screen flex items-center justify-center p-4">
+<div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-7 text-center space-y-5">
+  <a href="/" data-logo class="block w-20 h-20 mx-auto bg-slate-50 rounded-2xl p-2 border border-slate-200"></a>
+  <div><h1 class="text-lg font-black text-tyadDark">لوحة إدارة الجمعية</h1><p class="text-xs text-slate-500 mt-1">دخول أعضاء المكتب المسير بحساب شخصي</p></div>
+  <form id="loginForm" class="space-y-3 text-right">
+    <div><label class="lbl">البريد الإلكتروني</label><input id="email" type="email" required dir="ltr" autocomplete="username" class="inp text-right"></div>
+    <div><label class="lbl">كلمة المرور</label>
+      <div class="relative"><input id="pw" type="password" required dir="ltr" autocomplete="current-password" class="inp text-right pl-11">
+        <button type="button" id="eye" aria-label="إظهار كلمة المرور" class="absolute left-0 top-0 h-full w-11 text-slate-400 hover:text-tyadBlue"><i class="fa-solid fa-eye"></i></button></div></div>
+    <p id="err" class="hidden text-xs font-bold text-red-600"></p>
+    <button id="loginBtn" class="btn w-full py-3 bg-tyadBlue hover:bg-tyadDark text-white shadow-lg"><i class="fa-solid fa-lock-open"></i> دخول</button>
+  </form>
+  <a href="/" class="block pt-3 border-t border-slate-100 text-xs font-bold text-tyadGreen hover:underline">← العودة إلى الصفحة الرئيسية</a>
+</div>
+<script type="module" src="/assets/js/login.js"></script>
+</body></html>
