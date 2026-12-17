@@ -20,7 +20,7 @@ export const ROLES = {
   vice_secretary: { label: 'نائب الكاتب العام', perms: ['members.view', 'members.edit', 'requests.approve', 'community.manage'] },
   advisor: { label: 'المستشار', perms: ['members.view'] },
   viewer: { label: 'مشاهد', perms: ['members.view'] },
-  admin: { label: 'Admin', perms: Object.keys(PERMS) },
+  admin: { label: 'Admin', perms: ['members.view', 'members.edit', 'members.delete', 'requests.approve', 'payments.mark', 'donations.manage', 'expenses.manage', 'community.manage', 'audit.view', 'settings.edit'] },
 };
 export const POSITIONS = ['الرئيس', 'نائب الرئيس', 'أمين المال', 'نائب أمين المال', 'الكاتب العام', 'نائب الكاتب العام', 'المستشار'];
 export const can = (me, p) => !!me && me.active && (me.role === 'president' || (me.permissions || []).includes(p));
