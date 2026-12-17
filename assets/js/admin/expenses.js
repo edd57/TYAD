@@ -9,7 +9,7 @@ export function mount(el) {
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3" id="stats"></div>
     <div class="card flex flex-wrap items-center justify-between gap-2"><input id="s" class="inp !w-56" placeholder="بحث في سبب الصرف / المنفذ / التفاصيل">
       <div class="flex flex-wrap gap-2"><button id="xlsx" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button><button id="pdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button><button id="add" class="btn btn-add"><i class="fa-solid fa-plus"></i> تسجيل مصروف</button></div></div>
-    <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">المبلغ</th><th class="p-3">صُرف في</th><th class="p-3">المنفذ</th><th class="p-3">التفاصيل</th><th class="p-3">الإثبات</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
+    <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">المبلغ</th><th class="p-3">صُرف في</th><th class="p-3">المنفذ</th><th class="p-3">الإثبات</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
   const q = (s) => el.querySelector(s);
   let rows = [];
   const filtered = () => { const t = q('#s').value.trim().toLowerCase(); return rows.filter((r) => !t || [r.purpose, r.spent_by, r.details].join(' ').toLowerCase().includes(t)); };
@@ -20,7 +20,7 @@ export function mount(el) {
     q('#stats').innerHTML = [['مجموع المصاريف', sum(rows) + ' د.م', 'text-tyadOrange'], ['مصاريف هذا الشهر', sum(month) + ' د.م', 'text-tyadBlue'], ['عدد العمليات', rows.length, 'text-tyadDark']]
       .map((k) => `<div class="card !p-4"><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[2]} mt-1">${k[1]}</p></div>`).join('');
     q('#body').innerHTML = filtered().map((r) => `<tr data-id="${r.id}"><td class="p-3 text-xs text-slate-500 whitespace-nowrap">${fmtDateTime(r.spent_at)}</td><td class="p-3 font-black text-tyadOrange whitespace-nowrap">${Number(r.amount)} د.م</td>
-      <td class="p-3 font-bold text-tyadDark">${esc(r.purpose)}</td><td class="p-3 text-xs font-bold text-slate-700 whitespace-nowrap">${esc(r.spent_by || '—')}</td><td class="p-3 text-xs text-slate-500 max-w-xs">${esc(r.details || '')}</td><td class="p-3">${attachLink(r.receipt_url)}</td>
+      <td class="p-3 font-bold text-tyadDark">${esc(r.purpose)}</td><td class="p-3 text-xs font-bold text-slate-700 whitespace-nowrap">${esc(r.spent_by || '—')}</td><td class="p-3">${attachLink(r.receipt_url)}</td>
       <td class="p-3 whitespace-nowrap"><button data-report class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600" title="تقرير المصروف (PDF)"><i class="fa-solid fa-file-pdf"></i></button> <button data-edit class="px-2 py-1.5 rounded-lg bg-slate-100"><i class="fa-solid fa-pen"></i></button> <button data-del class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')
       || '<tr><td colspan="7" class="p-10 text-center text-slate-400 font-bold">لا توجد مصاريف مسجلة</td></tr>';
   }
