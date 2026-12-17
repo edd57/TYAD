@@ -31,7 +31,7 @@ $('regForm').onsubmit = async (e) => {
     const id = crypto.randomUUID();
     const { error } = await sb.from('members').insert({
       id, full_name: $('fName').value.trim(), cin, phone: normalizePhone($('fPhone').value),
-      birth_info: $('fBirth').value.trim(), job: $('fJob').value.trim(), address: $('fAddr').value.trim(),
+      birth_info: $('fBirth').value.trim(), address: $('fAddr').value.trim(),
       fee: s.fee, pay_method: method,
       photo_url: await upload(photoFile, 'photos'),
       receipt_url: method === 'bank' ? await upload($('receipt').files[0], 'receipts') : null,

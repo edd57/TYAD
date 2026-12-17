@@ -6,7 +6,7 @@ import { modal } from './modal.js';
 import { showReceipt, showCard, regenerate } from './documents.js';
 import { exportXlsx, exportPdf } from './export.js';
 
-const FIELDS = ['full_name', 'cin', 'phone', 'birth_info', 'job', 'title', 'address', 'join_date', 'fee', 'paid', 'paid_at', 'board_position'];
+const FIELDS = ['full_name', 'cin', 'phone', 'birth_info', 'title', 'address', 'join_date', 'fee', 'paid', 'paid_at', 'board_position'];
 
 export function mount(el, ctx) {
   el.innerHTML = `
