@@ -41,7 +41,7 @@ function loginButtonHtml() {
 }
 
 function adminButtonHtml() {
-  return `<a href="/login" class="shrink-0 bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl flex items-center gap-2">
+  return `<a href="/admin" class="shrink-0 bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl flex items-center gap-2">
     <i class="fa-solid fa-right-to-bracket"></i><span>دخول</span></a>`;
 }
 
