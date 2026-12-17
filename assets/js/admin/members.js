@@ -54,7 +54,7 @@ export function mount(el, ctx) {
 
   function render() {
     const a = approved(), paid = a.filter(isActive), pend = pending();
-    const K = [['إجمالي الإنخراطات', a.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['مؤدون', paid.length, 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
+    const K = [['إجمالي المنخرطين', a.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['مؤدون', paid.length, 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
       ['في انتظار الأداء', a.length - paid.length, 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'], ['مداخيل الإنخراط', a.reduce((s, m) => s + Number(m.fees_total || 0), 0) + ' د.م', 'fa-coins', 'text-tyadBlue', 'bg-indigo-50 text-indigo-600']];
     q('#kpis').innerHTML = K.map((k) => `<div class="card !p-4 flex items-center justify-between"><div><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[3]} mt-1">${k[1]}</p></div><div class="w-11 h-11 rounded-xl ${k[4]} flex items-center justify-center text-lg"><i class="fa-solid ${k[2]}"></i></div></div>`).join('');
 
@@ -75,7 +75,12 @@ export function mount(el, ctx) {
     }
 
     const L = filtered(); q('#empty').classList.toggle('hidden', !!L.length);
-    q('#mbody').innerHTML = L.map((m) => `<tr class="hover:bg-slate-50">
+    const yearOf = (m) => (m.paid && m.paid_at ? m.paid_at.slice(0, 4) : '');
+    const head = (m, i) => {
+      const y = yearOf(m); if (i && yearOf(L[i - 1]) === y) return '';
+      return `<tr class="bg-blue-50"><td colspan="5" class="py-2 px-3 font-black text-tyadDark">${y ? 'عضوية سنة ' + y : 'غير مؤدى'} (${L.filter((x) => yearOf(x) === y).length})</td></tr>`;
+    };
+    q('#mbody').innerHTML = L.map((m, i) => `${head(m, i)}<tr class="hover:bg-slate-50">
       <td class="py-2.5 px-3"><div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-full bg-blue-50 border overflow-hidden flex items-center justify-center font-black text-tyadBlue shrink-0">${m.photo_url ? `<img src="${esc(m.photo_url)}" class="w-full h-full object-cover" alt="">` : esc(m.full_name[0])}</div>
         <div><p class="font-extrabold text-tyadDark">${esc(m.full_name)}</p><p class="text-[10px] text-slate-400 font-mono">${code(m)}</p></div></div></td>
       <td class="py-2.5 px-3" dir="ltr"><p class="font-mono font-bold">${esc(m.cin)}</p><p class="text-slate-500">${esc(m.phone)}</p></td>
@@ -84,8 +89,7 @@ export function mount(el, ctx) {
       <td class="py-2.5 px-3"><div class="flex flex-wrap justify-center gap-1" data-id="${m.id}" style="min-width:75px">
         <button data-act="receipt" title="${m.paid ? 'الوصل' : 'يُصدر الوصل بعد الأداء'}" class="px-2 py-1.5 rounded-lg bg-blue-50 text-tyadBlue ${m.paid ? '' : 'opacity-40'}"><i class="fa-solid fa-receipt"></i></button>
         <button data-act="card" title="${m.paid ? 'البطاقة' : 'تُصدر البطاقة بعد الأداء'}" class="px-2 py-1.5 rounded-lg bg-green-50 text-tyadGreen ${m.paid ? '' : 'opacity-40'}"><i class="fa-solid fa-id-card"></i></button>
-        ${ctx.can('payments.mark') ? `<button data-act="pay" title="تبديل الأداء" class="px-2 py-1.5 rounded-lg bg-amber-50 text-amber-700"><i class="fa-solid fa-coins"></i></button>` : ''}
-        ${isExpired(m) && ctx.can('payments.mark') ? `<button data-act="renew" title="تجديد العضوية" class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600"><i class="fa-solid fa-rotate"></i></button>` : ''}
+        ${ctx.can('payments.mark') && !isExpired(m) ? `<button data-act="pay" title="تبديل الأداء" class="px-2 py-1.5 rounded-lg bg-amber-50 text-amber-700"><i class="fa-solid fa-coins"></i></button>` : ''}
         ${ctx.can('members.edit') ? `<button data-act="edit" title="تعديل" class="px-2 py-1.5 rounded-lg bg-slate-100"><i class="fa-solid fa-pen"></i></button>` : ''}
         ${['president', 'site_admin'].includes(ctx.me.role) ? `<button data-act="account" title="الحساب" class="px-2 py-1.5 rounded-lg bg-indigo-50 text-indigo-600"><i class="fa-solid fa-key"></i></button>` : ''}
         ${ctx.can('members.delete') ? `<button data-act="del" title="حذف" class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600"><i class="fa-solid fa-trash"></i></button>` : ''}</div></td></tr>`).join('');
@@ -155,11 +159,6 @@ export function mount(el, ctx) {
     if (act === 'receipt') return showReceipt(m);
     if (act === 'card') return showCard(m);
     if (act === 'account') return accountModal(m);
-    if (act === 'renew') {
-      if (!confirm(`تجديد عضوية ${m.full_name} ابتداءً من اليوم (${m.fee} د.م)؟`)) return;
-      const { error } = await sb.from('members').update({ paid_at: new Date().toLocaleDateString('sv-SE') }).eq('id', id); if (error) return fail(error);
-      await reload(); await regenerate(id); return reload();
-    }
     if (act === 'edit') return openEditor(id);
     if (act === 'pay') {
       const { error } = await sb.from('members').update({ paid: !m.paid }).eq('id', id); if (error) return fail(error);
@@ -180,7 +179,7 @@ export function mount(el, ctx) {
         { h: 'الرقم', v: (m) => code(m) }, { h: 'الاسم', v: (m) => m.full_name }, { h: 'البطاقة الوطنية', v: (m) => m.cin },
         { h: 'الهاتف', v: (m) => m.phone }, { h: 'الصفة', v: (m) => m.title }, { h: 'العنوان', v: (m) => m.address, pdf: false },
         { h: 'تاريخ التسجيل', v: (m) => dateOnly(m.join_date || m.created_at) },
-        { h: 'الأداء', v: (m) => (m.paid ? 'مؤدى' : 'غير مؤدى') }, { h: 'تاريخ الأداء', v: (m) => dateOnly(m.paid_at) },
+        { h: 'الأداء', v: (m) => (m.paid ? 'مؤدى' : 'غير مؤدى') }, { h: 'تاريخ الأداء', v: (m) => dateOnly(m.paid_at) }, { h: 'سنة العضوية', v: (m) => (m.paid_at || '').slice(0, 4) },
         { h: 'الواجب (د.م)', v: (m) => Number(m.fee) }
       ]
     };
