@@ -7,7 +7,7 @@ export function mount(el) {
   <div class="space-y-5">
     <div class="card flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="font-black text-tyadDark text-lg"><i class="fa-solid fa-chart-pie text-tyadBlue"></i> لوحة القيادة والإحصائيات العامة</h2>
+        <h2 class="font-black text-tyadDark text-lg"><i class="fa-solid fa-chart-pie text-tyadBlue"></i>ملخص وإحصائيات والإحصائيات العامة</h2>
         <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة</p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -81,7 +81,6 @@ export function mount(el) {
     const cards = [
       ['الرصيد الصافي التقديري', `${d.netBalance} د.م`, 'fa-scale-balanced', d.netBalance >= 0 ? 'text-tyadGreen' : 'text-red-600', 'bg-slate-100 text-tyadDark'],
       ['مجموع المصاريف', `${d.totalExpenses} د.م`, 'fa-money-bill-transfer', 'text-red-600', 'bg-red-50 text-red-600'],
-      ['مداخيل الانخراط', `${d.memberIncome} د.م`, 'fa-id-badge', 'text-tyadBlue', 'bg-blue-50 text-tyadBlue'],
       ['التبرعات المالية المؤكدة', `${d.donationsIncome} د.م`, 'fa-hand-holding-heart', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
       ['تبرعات عينية مؤكدة', d.confirmedInKindCount, 'fa-gift', 'text-indigo-600', 'bg-indigo-50 text-indigo-600'],
       ['تبرعات قيد الانتظار', d.pendingDonCount, 'fa-clock', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'],
@@ -216,7 +215,7 @@ export function mount(el) {
   return {
     show: async () => {
       try { await loadAll(); }
-      catch (e) { toast(e.message || 'تعذر تحميل لوحة القيادة', 'err'); }
+      catch (e) { toast(e.message || 'تعذر التحميل', 'err'); }
     }
   };
 }
