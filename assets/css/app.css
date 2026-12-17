@@ -135,3 +135,37 @@ canvas#sigCanvas {
         display: block !important
     }
 }
+/* Standardized action buttons */
+.btn-add {
+    background: #1D63B8;
+    color: #fff;
+}
+.btn-add:hover { background: #123D73; }
+
+.btn-pdf {
+    background: #dc2626;
+    color: #fff;
+    font-size: .78rem;
+}
+.btn-pdf:hover { background: #b91c1c; }
+
+.btn-xlsx {
+    background: #059669;
+    color: #fff;
+    font-size: .78rem;
+}
+.btn-xlsx:hover { background: #047857; }
+
+.btn-print {
+    background: #1e293b;
+    color: #fff;
+    font-size: .78rem;
+}
+.btn-print:hover { background: #0f172a; }
+
+.btn-secondary {
+    background: #f1f5f9;
+    color: #334155;
+    font-size: .78rem;
+}
+.btn-secondary:hover { background: #e2e8f0; }

@@ -1,5 +1,5 @@
 import { sb } from '../supabase.js';
-import { $, esc, toast, loadSettings, applyBrand, copyText } from '../ui.js';
+import { $, toast, loadSettings, applyBrand, copyText } from '../ui.js';
 import { ROLES, can } from './permissions.js';
 
 const { data: { session } } = await sb.auth.getSession();
@@ -15,16 +15,16 @@ $('logout').onclick = () => sb.auth.signOut();
 $('copyLink').onclick = () => copyText(location.origin + '/register');
 
 const TABS = [
-  { id: 'members', icon: 'fa-users', label: 'المنخرطون', any: ['members.view', 'members.edit'], load: () => import('./members.js') },
-  { id: 'requests', icon: 'fa-inbox', label: 'طلبات الانخراط', any: ['requests.approve'], badge: 'requests', load: () => import('./requests.js') },
+  { id: 'dashboard', icon: 'fa-chart-pie', label: 'لوحة القيادة', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark', 'donations.manage', 'expenses.manage', 'community.manage', 'audit.view', 'settings.edit'], load: () => import('./dashboard.js') },
+  { id: 'members', icon: 'fa-users', label: 'المنخرطون', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark'], badge: 'requests', load: () => import('./members.js') },
   { id: 'donations', icon: 'fa-hand-holding-heart', label: 'التبرعات', any: ['donations.manage'], badge: 'donations', load: () => import('./donations.js') },
   { id: 'expenses', icon: 'fa-money-bill-transfer', label: 'المصاريف', any: ['expenses.manage'], load: () => import('./expenses.js') },
   { id: 'community', icon: 'fa-bullhorn', label: 'الأنشطة والأفكار', any: ['community.manage'], badge: 'ideas', load: () => import('./community.js') },
-  { id: 'whatsapp', icon: 'fa-brands fa-whatsapp', label: 'واتساب', any: ['members.view'], load: () => import('./whatsapp.js') },
   { id: 'team', icon: 'fa-user-shield', label: 'الحسابات والصلاحيات', president: true, load: () => import('./team.js') },
-  { id: 'audit', icon: 'fa-clock-rotate-left', label: 'سجل العمليات', any: ['audit.view'], load: () => import('./audit.js') },
   { id: 'settings', icon: 'fa-gear', label: 'الإعدادات', any: ['settings.edit'], load: () => import('./settings.js') },
+  { id: 'audit', icon: 'fa-clock-rotate-left', label: 'سجل العمليات', any: ['audit.view'], load: () => import('./audit.js') },
 ];
+
 const visible = TABS.filter((t) => (t.president ? me.role === 'president' : t.any.some((p) => can(me, p))));
 if (!visible.length) { $('panels').innerHTML = '<p class="text-center text-slate-500 py-20 font-bold">لا تملك أي صلاحية بعد. اطلب من الرئيس تفعيل صلاحياتك.</p>'; }
 
@@ -48,15 +48,16 @@ $('tabs').onclick = (e) => { const b = e.target.closest('.tabBtn'); if (b) show(
 async function refreshBadges() {
   const count = async (tb, f) => { let q = sb.from(tb).select('id', { count: 'exact', head: true }); q = f(q); const { count: c } = await q; return c || 0; };
   const jobs = {
-    requests: can(me, 'requests.approve') && (() => count('members', (q) => q.eq('status', 'pending'))),
+    requests: (can(me, 'requests.approve') || can(me, 'payments.mark')) && (() => count('members', (q) => q.eq('status', 'pending'))),
     donations: can(me, 'donations.manage') && (() => count('donations', (q) => q.eq('status', 'pending'))),
-    ideas: can(me, 'community.manage') && (() => count('ideas', (q) => q)),
+    ideas: can(me, 'community.manage') && (() => count('ideas', (q) => q.eq('is_read', false))),
   };
   for (const [k, fn] of Object.entries(jobs)) {
     const el = document.querySelector(`[data-badge="${k}"]`); if (!el || !fn) continue;
     const n = await fn(); el.textContent = n; el.classList.toggle('hidden', !n);
   }
 }
+
 if (visible.length) {
   refreshBadges();
   const start = visible.find((t) => '#' + t.id === location.hash) || visible[0];
