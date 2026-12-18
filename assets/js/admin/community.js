@@ -2,14 +2,16 @@ import { sb } from '../supabase.js';
 import { esc, toast, upload, fmtDate, waNum, busy } from '../ui.js';
 import { modal } from './modal.js';
 import { showActivityReport, regenActivityReport } from './statements.js';
+import { mountYearBar, inYears, registerYears } from './years.js';
 
 export function mount(el, ctx) {
-  el.innerHTML = `<div class="grid gap-5 lg:grid-cols-2">
+  el.innerHTML = `<div class="space-y-4"><div id="yearBar"></div><div class="grid gap-5 lg:grid-cols-2">
     <div class="space-y-4"><div class="card flex items-center justify-between gap-2"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-camera"></i> الأنشطة والإنجازات</h2>
       <button id="addAct" class="btn btn-add"><i class="fa-solid fa-plus"></i> نشاط جديد</button></div><div id="acts" class="space-y-2"></div></div>
-    <div class="space-y-3"><div class="flex items-center justify-between"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-lightbulb text-tyadOrange"></i> صندوق الأفكار</h2><span id="cnt" class="text-xs font-bold text-tyadOrange bg-orange-50 px-2.5 py-1 rounded-lg"></span></div><div id="ideas" class="space-y-2"></div></div></div>`;
+    <div class="space-y-3"><div class="flex items-center justify-between"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-lightbulb text-tyadOrange"></i> صندوق الأفكار</h2><span id="cnt" class="text-xs font-bold text-tyadOrange bg-orange-50 px-2.5 py-1 rounded-lg"></span></div><div id="ideas" class="space-y-2"></div></div></div></div>`;
   const q = (s) => el.querySelector(s);
   let acts = [], ideas = [];
+  const yearBar = mountYearBar(q('#yearBar'), () => draw());
   async function show() {
     const [a, i] = await Promise.all([
       sb.from('activities').select('*').order('created_at', { ascending: false }),
@@ -17,17 +19,25 @@ export function mount(el, ctx) {
     ]);
     acts = a.data || [];
     ideas = i.data || [];
-    q('#acts').innerHTML = acts.map((x) => { const n = (x.photos?.length ? x.photos : x.photo_url ? [x.photo_url] : []).length;
+    registerYears([...acts.map((x) => x.activity_date || x.created_at), ...ideas.map((x) => x.created_at)]);
+    yearBar.refresh();
+    draw();
+    ctx.refreshBadges();
+  }
+  // only the activities / ideas of the selected year(s) are listed (edit & delete still find rows in the full lists)
+  function draw() {
+    const shownActs = acts.filter((x) => inYears(x.activity_date || x.created_at)), shownIdeas = ideas.filter((x) => inYears(x.created_at));
+    q('#acts').innerHTML = shownActs.map((x) => { const n = (x.photos?.length ? x.photos : x.photo_url ? [x.photo_url] : []).length;
       return `<div class="card !p-3 flex items-center gap-3" data-t="activities" data-id="${x.id}">${x.photo_url ? `<img src="${esc(x.photo_url)}" class="w-14 h-14 rounded-lg object-cover" alt="">` : '<div class="w-14 h-14 rounded-lg bg-slate-100"></div>'}
       <div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">${esc(x.title)}</p><p class="text-[10px] text-slate-400">${fmtDate(x.activity_date || x.created_at)}${x.location ? ' • ' + esc(x.location) : ''} • <i class="fa-regular fa-images"></i> ${n}</p></div>
       <button data-report class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600" title="تقرير النشاط (PDF)"><i class="fa-solid fa-file-pdf"></i></button>
       <button data-edit class="px-2 py-1.5 rounded-lg bg-slate-100" title="تعديل"><i class="fa-solid fa-pen"></i></button>
       <button data-del class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600" title="حذف"><i class="fa-solid fa-trash"></i></button></div>`; }).join('')
-      || '<p class="text-center text-slate-400 py-8 text-sm">لا توجد أنشطة بعد</p>';
+      || '<p class="text-center text-slate-400 py-8 text-sm">لا توجد أنشطة خلال هذه الفترة</p>';
 
-    const unreadCount = ideas.filter((x) => !x.is_read).length;
-    q('#cnt').textContent = `${unreadCount} غير مقروءة / ${ideas.length} الكل`;
-    q('#ideas').innerHTML = ideas.map((x) => `<div class="card !p-3 ${x.is_read ? 'border-slate-200 opacity-80' : 'border-orange-300 bg-orange-50/20'}" data-t="ideas" data-id="${x.id}">
+    const unreadCount = shownIdeas.filter((x) => !x.is_read).length;
+    q('#cnt').textContent = `${unreadCount} غير مقروءة / ${shownIdeas.length} الكل`;
+    q('#ideas').innerHTML = shownIdeas.map((x) => `<div class="card !p-3 ${x.is_read ? 'border-slate-200 opacity-80' : 'border-orange-300 bg-orange-50/20'}" data-t="ideas" data-id="${x.id}">
       <div class="flex items-start justify-between gap-2">
         <p class="text-sm leading-relaxed flex-1">${esc(x.text)}</p>
         ${x.is_read ? '<span class="shrink-0 text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md">مقروء</span>' : '<span class="shrink-0 text-[10px] font-bold bg-orange-100 text-tyadOrange px-2 py-0.5 rounded-md">جديد</span>'}
@@ -39,8 +49,7 @@ export function mount(el, ctx) {
           <button data-del class="text-red-600 px-1.5 py-1" title="حذف"><i class="fa-solid fa-trash"></i></button>
         </div>
       </div></div>`).join('')
-      || '<p class="text-center text-slate-400 py-10 text-sm">لا توجد أفكار بعد</p>';
-    ctx.refreshBadges();
+      || '<p class="text-center text-slate-400 py-10 text-sm">لا توجد أفكار خلال هذه الفترة</p>';
   }
 
   el.onclick = async (e) => {

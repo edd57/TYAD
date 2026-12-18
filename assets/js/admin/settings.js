@@ -30,7 +30,10 @@ export function mount(el) {
       <div><label class="lbl">الشعار</label><input id="logo" type="file" accept="image/*" class="text-xs"> <button data-clear="logo" class="text-xs text-tyadBlue underline">الشعار الافتراضي</button></div>
       <div><label class="lbl">الطبع (تُزال الخلفية البيضاء تلقائياً)</label><div class="flex flex-wrap items-center gap-2"><button data-gen="#1D63B8" class="btn bg-blue-50 text-tyadBlue text-xs !py-1.5">توليد أزرق</button><button data-gen="#c0392b" class="btn bg-red-50 text-red-600 text-xs !py-1.5">توليد أحمر</button><input id="stamp" type="file" accept="image/*" class="text-xs"><button data-clear="stamp" class="text-xs text-slate-500 underline">بدون</button></div></div>
       <div><label class="lbl">توقيع أمين المال</label><canvas id="sigCanvas" width="400" height="130" class="w-full border-2 border-dashed border-slate-300 rounded-xl bg-white"></canvas>
-        <div class="flex gap-2 mt-2"><button id="sigClear" class="btn bg-slate-100 text-xs !py-1.5">مسح</button><button id="sigSave" class="btn bg-tyadGreen text-white text-xs !py-1.5">حفظ التوقيع</button><button data-clear="signature" class="text-xs text-slate-500 underline">إزالة</button></div></div></div></div></div>`;
+        <div class="flex gap-2 mt-2"><button id="sigClear" class="btn bg-slate-100 text-xs !py-1.5">مسح</button><button id="sigSave" class="btn bg-tyadGreen text-white text-xs !py-1.5">حفظ التوقيع</button><button data-clear="signature" class="text-xs text-slate-500 underline">إزالة</button></div></div>
+      <div><label class="lbl">توقيع الرئيس</label><canvas id="sigCanvasP" width="400" height="130" class="w-full border-2 border-dashed border-slate-300 rounded-xl bg-white"></canvas>
+        <div class="flex gap-2 mt-2"><button id="sigClearP" class="btn bg-slate-100 text-xs !py-1.5">مسح</button><button id="sigSaveP" class="btn bg-tyadGreen text-white text-xs !py-1.5">حفظ التوقيع</button><button data-clear="president_signature" class="text-xs text-slate-500 underline">إزالة</button></div>
+        <p class="text-[11px] text-slate-500 mt-1"><i class="fa-solid fa-circle-info"></i> يظهر توقيعا الرئيس وأمين المال مع الطبع في صفحة الاعتماد الأخيرة من التقرير العام.</p></div></div></div></div>`;
   const q = (s) => el.querySelector(s);
   let S = {};
 
@@ -61,13 +64,17 @@ export function mount(el) {
     x.font = 'bold 22px Cairo'; x.fillText(S.name || '', 150, 95); x.font = '900 40px Cairo'; x.fillText('TYAD', 150, 158); x.font = 'bold 20px Cairo'; x.fillText('أمين المال', 150, 196); x.font = '16px Cairo'; x.fillText(treasurerName(), 150, 224);
     brand('stamp', new File([await toBlob(c)], 's.png', { type: 'image/png' }));
   }));
-  // signature pad
-  const c = q('#sigCanvas'), x = c.getContext('2d'); let drawing = false; x.lineWidth = 2.5; x.lineCap = 'round'; x.strokeStyle = '#123D73';
-  const pos = (e) => { const r = c.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return [(t.clientX - r.left) * c.width / r.width, (t.clientY - r.top) * c.height / r.height]; };
-  const start = (e) => { drawing = true; x.beginPath(); x.moveTo(...pos(e)); e.preventDefault(); }, move = (e) => { if (!drawing) return; x.lineTo(...pos(e)); x.stroke(); e.preventDefault(); };
-  ['mousedown', 'touchstart'].forEach((n) => c.addEventListener(n, start)); ['mousemove', 'touchmove'].forEach((n) => c.addEventListener(n, move)); ['mouseup', 'mouseleave', 'touchend'].forEach((n) => c.addEventListener(n, () => (drawing = false)));
-  q('#sigClear').onclick = () => x.clearRect(0, 0, c.width, c.height);
-  q('#sigSave').onclick = async () => brand('signature', new File([await toBlob(c)], 'sig.png', { type: 'image/png' }));
+  // signature pads (treasurer + president)
+  function sigPad(canvasId, clearId, saveId, key) {
+    const c = q(canvasId), x = c.getContext('2d'); let drawing = false; x.lineWidth = 2.5; x.lineCap = 'round'; x.strokeStyle = '#123D73';
+    const pos = (e) => { const r = c.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return [(t.clientX - r.left) * c.width / r.width, (t.clientY - r.top) * c.height / r.height]; };
+    const start = (e) => { drawing = true; x.beginPath(); x.moveTo(...pos(e)); e.preventDefault(); }, move = (e) => { if (!drawing) return; x.lineTo(...pos(e)); x.stroke(); e.preventDefault(); };
+    ['mousedown', 'touchstart'].forEach((n) => c.addEventListener(n, start)); ['mousemove', 'touchmove'].forEach((n) => c.addEventListener(n, move)); ['mouseup', 'mouseleave', 'touchend'].forEach((n) => c.addEventListener(n, () => (drawing = false)));
+    q(clearId).onclick = () => x.clearRect(0, 0, c.width, c.height);
+    q(saveId).onclick = async () => brand(key, new File([await toBlob(c)], key + '.png', { type: 'image/png' }));
+  }
+  sigPad('#sigCanvas', '#sigClear', '#sigSave', 'signature');
+  sigPad('#sigCanvasP', '#sigClearP', '#sigSaveP', 'president_signature');
 
   return { show: async () => { await loadMembers(); await loadBoard(); S = await loadSettings(true);
     F.forEach((k) => (q(`[data-k=${k}]`).value = S[k] ?? '')); B.forEach((k) => (q(`[data-b=${k}]`).checked = S[k] !== false && !!S[k])); el.querySelectorAll('[data-m]').forEach((c) => (c.checked = !!S.member_access?.[c.dataset.m])); } };

@@ -1,9 +1,14 @@
 import { sb } from '../supabase.js';
-export const store = { members: [], board: [] };
+export const store = { members: [], board: [], payments: [] };
 export async function loadMembers() {
   const { data, error } = await sb.from('members').select('*').order('created_at', { ascending: false });
   if (error) throw error;
   return (store.members = data);
+}
+// one row per yearly membership payment (empty if the renewals migration was not run or the user may not see it)
+export async function loadPayments() {
+  const { data } = await sb.from('membership_payments').select('member_id, paid_at, expires_at, amount');
+  return (store.payments = data || []);
 }
 export async function loadBoard() {
   const { data } = await sb.from('board_members').select('*');

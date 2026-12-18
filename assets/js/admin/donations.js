@@ -3,6 +3,7 @@ import { esc, toast, fmtDateTime, waNum, upload, copyText, busy, attachLink, toL
 import { exportXlsx, exportPdf } from './export.js';
 import { modal } from './modal.js';
 import { showDonationStatement, regenDonationStatement } from './statements.js';
+import { mountYearBar, getYears, inYears, registerYears, yearsLabel } from './years.js';
 
 const ST = { pending: ['في الانتظار', 'bg-orange-100 text-tyadOrange'], confirmed: ['مؤكد', 'bg-green-100 text-tyadGreen'], rejected: ['مرفوض', 'bg-red-100 text-red-600'] };
 export const METHODS = { cash: 'نقداً', bank: 'تحويل بنكي', wire: 'حوالة (Wafacash / …)', cheque: 'شيك', other: 'أخرى' };
@@ -10,6 +11,7 @@ const donateUrl = () => location.origin + '/donate';
 
 export function mount(el, ctx) {
   el.innerHTML = `<div class="space-y-4">
+    <div id="yearBar"></div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="stats"></div>
     <div class="card flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap gap-2"><input id="s" class="inp !w-48" placeholder="بحث بالاسم / المادة"><select id="f" class="inp !w-auto"><option value="">كل الحالات</option><option value="pending">في الانتظار</option><option value="confirmed">مؤكدة</option><option value="rejected">مرفوضة</option></select></div>
@@ -18,10 +20,12 @@ export function mount(el, ctx) {
     <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">المتبرع</th><th class="p-3">التبرع</th><th class="p-3">المصدر</th><th class="p-3">المرفق</th><th class="p-3">الحالة</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
   const q = (s) => el.querySelector(s);
   let rows = [];
+  const yearBar = mountYearBar(q('#yearBar'), () => render());
+  const inFrame = () => rows.filter((r) => inYears(r.donated_at));
 
-  const visible = () => { const f = q('#f').value, t = q('#s').value.trim().toLowerCase(); return rows.filter((r) => (!f || r.status === f) && (!t || [r.donor_name, r.display_name, r.item].join(' ').toLowerCase().includes(t))); };
+  const visible = () => { const f = q('#f').value, t = q('#s').value.trim().toLowerCase(); return inFrame().filter((r) => (!f || r.status === f) && (!t || [r.donor_name, r.display_name, r.item].join(' ').toLowerCase().includes(t))); };
   const spec = () => { const L = visible(), total = L.filter((r) => r.status === 'confirmed' && r.kind === 'money').reduce((s, r) => s + Number(r.amount), 0);
-    return { title: 'سجل التبرعات', sheet: 'التبرعات', filename: 'donations-' + new Date().toISOString().slice(0, 10), rows: L, footer: `مجموع التبرعات المالية المؤكدة: ${total} د.م`, columns: [
+    return { title: 'سجل التبرعات — ' + yearsLabel(), sheet: 'التبرعات', filename: 'donations-' + getYears().join('-'), rows: L, footer: `مجموع التبرعات المالية المؤكدة (${yearsLabel()}): ${total} د.م`, columns: [
       { h: 'التاريخ', v: (r) => fmtStamp(r.donated_at) }, { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || '—' },
       { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي') }, { h: 'المبلغ (د.م)', v: (r) => (r.kind === 'money' ? Number(r.amount) : '') }, { h: 'التبرع العيني', v: (r) => r.item || '' },
       { h: 'المصدر', v: (r) => METHODS[r.method] || r.method || '' }, { h: 'الحالة', v: (r) => ST[r.status][0] }, { h: 'ملاحظة', v: (r) => r.note || '' },
@@ -29,9 +33,9 @@ export function mount(el, ctx) {
   const run = (btn, fn) => async () => { busy(btn, true, 'جارٍ التحضير...'); try { await fn(spec()); } catch (e) { console.error(e); toast('تعذر التصدير: ' + e.message, 'err'); } finally { busy(btn, false); } };
   q('#xlsx').onclick = run(q('#xlsx'), exportXlsx); q('#pdf').onclick = run(q('#pdf'), exportPdf);
   function render() {
-    const conf = rows.filter((r) => r.status === 'confirmed'), money = conf.filter((r) => r.kind === 'money');
+    const frame = inFrame(), conf = frame.filter((r) => r.status === 'confirmed'), money = conf.filter((r) => r.kind === 'money');
     q('#stats').innerHTML = [['مجموع التبرعات المالية المؤكدة', money.reduce((s, r) => s + Number(r.amount), 0) + ' د.م', 'text-tyadGreen'], ['عدد التبرعات المؤكدة', conf.length, 'text-tyadBlue'],
-      ['تبرعات عينية', conf.filter((r) => r.kind === 'in_kind').length, 'text-indigo-600'], ['في الانتظار', rows.filter((r) => r.status === 'pending').length, 'text-tyadOrange']]
+      ['تبرعات عينية', conf.filter((r) => r.kind === 'in_kind').length, 'text-indigo-600'], ['في الانتظار', frame.filter((r) => r.status === 'pending').length, 'text-tyadOrange']]
       .map((k) => `<div class="card !p-4"><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[2]} mt-1">${k[1]}</p></div>`).join('');
     q('#body').innerHTML = visible().map((r) => `<tr data-id="${r.id}">
       <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${fmtDateTime(r.donated_at)}</td>
@@ -45,9 +49,9 @@ export function mount(el, ctx) {
         ${r.status === 'pending' ? '<button data-s="rejected" class="px-2 py-1.5 rounded-lg bg-orange-50 text-tyadOrange" title="رفض"><i class="fa-solid fa-ban"></i></button>' : ''}
         <button data-edit class="px-2 py-1.5 rounded-lg bg-slate-100" title="تعديل"><i class="fa-solid fa-pen"></i></button>
         <button data-del class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600" title="حذف"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')
-      || '<tr><td colspan="7" class="p-10 text-center text-slate-400 font-bold">لا توجد تبرعات</td></tr>';
+      || '<tr><td colspan="7" class="p-10 text-center text-slate-400 font-bold">لا توجد تبرعات خلال هذه الفترة</td></tr>';
   }
-  async function show() { const { data, error } = await sb.from('donations').select('*').order('donated_at', { ascending: false }); if (error) return toast(error.message, 'err'); rows = data; render(); }
+  async function show() { const { data, error } = await sb.from('donations').select('*').order('donated_at', { ascending: false }); if (error) return toast(error.message, 'err'); rows = data; registerYears(rows.map((r) => r.donated_at)); yearBar.refresh(); render(); }
   q('#f').onchange = render; q('#s').oninput = render;
 
   q('#share').onclick = () => {

@@ -1,7 +1,10 @@
-import { isActive } from './store.js';
+import { loadPayments } from './store.js';
 import { sb } from '../supabase.js';
-import { esc, toast, busy, fmtDate, loadSettings } from '../ui.js';
-import { pageHtml, section, infoTable, renderPages, signerFor, today, refCode } from './reports.js';
+import { esc, toast, busy, fmtDate } from '../ui.js';
+import { renderPages } from './reports.js';
+import { mountYearBar, getYears, registerYears, yearsLabel } from './years.js';
+import { computeScope } from './scope.js';
+import { buildFullReport } from './fullreport.js';
 
 export function mount(el) {
   el.innerHTML = `
@@ -9,13 +12,15 @@ export function mount(el) {
     <div class="card flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="font-black text-tyadDark text-lg"><i class="fa-solid fa-chart-pie text-tyadBlue"></i>ملخص وإحصائيات عامة</h2>
-        <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة</p>
+        <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة — <b id="dashPeriod" class="text-tyadBlue"></b></p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button id="dashRefresh" class="btn btn-secondary"><i class="fa-solid fa-rotate"></i> تحديث</button>
         <button id="genFullPdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> التقرير العام (PDF)</button>
       </div>
     </div>
+
+    <div id="yearBar"></div>
 
     <div id="dashKpis" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
 
@@ -29,40 +34,10 @@ export function mount(el) {
 
   const q = (s) => el.querySelector(s);
   let snap = null;
+  const yearBar = mountYearBar(q('#yearBar'), () => snap && render());
 
-  function calc() {
-    const approvedMembers = snap.members.filter((m) => m.status === 'approved');
-    const pendingRequests = snap.members.filter((m) => m.status === 'pending');
-    const paidMembers = approvedMembers.filter(isActive);
-    const unpaidMembers = approvedMembers.filter((m) => !isActive(m));
-    const memberIncome = approvedMembers.reduce((sum, m) => sum + Number(m.fees_total || 0), 0);
-
-    const confirmedMoney = snap.donations.filter((d) => d.status === 'confirmed' && d.kind === 'money');
-    const confirmedInKind = snap.donations.filter((d) => d.status === 'confirmed' && d.kind === 'in_kind');
-    const pendingDonations = snap.donations.filter((d) => d.status === 'pending');
-    const donationsIncome = confirmedMoney.reduce((sum, d) => sum + Number(d.amount || 0), 0);
-
-    const totalExpenses = snap.expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
-    const totalIncome = memberIncome + donationsIncome;
-    const netBalance = totalIncome - totalExpenses;
-    const unreadIdeas = snap.ideas.filter((i) => !i.is_read).length;
-
-    return {
-      totalMembers: approvedMembers.length,
-      paidCount: paidMembers.length,
-      unpaidCount: unpaidMembers.length,
-      pendingReqCount: pendingRequests.length,
-      memberIncome,
-      donationsIncome,
-      confirmedInKindCount: confirmedInKind.length,
-      pendingDonCount: pendingDonations.length,
-      totalExpenses,
-      totalIncome,
-      netBalance,
-      activitiesCount: snap.activities.length,
-      unreadIdeas,
-    };
-  }
+  const scope = () => computeScope(snap, getYears());
+  const calc = () => scope().d;
 
   const bar = (label, val, max, colorClass, unit = '') => {
     const pct = max > 0 ? Math.min(100, Math.round((val / max) * 100)) : 0;
@@ -78,16 +53,17 @@ export function mount(el) {
   };
 
   function render() {
-    const d = calc();
+    const sc = scope(), d = sc.d;
+    q('#dashPeriod').textContent = yearsLabel();
     const cards = [
       ['الرصيد الصافي التقديري', `${d.netBalance} د.م`, 'fa-scale-balanced', d.netBalance >= 0 ? 'text-tyadGreen' : 'text-red-600', 'bg-slate-100 text-tyadDark'],
       ['مجموع المصاريف', `${d.totalExpenses} د.م`, 'fa-money-bill-transfer', 'text-red-600', 'bg-red-50 text-red-600'],
       ['التبرعات المالية المؤكدة', `${d.donationsIncome} د.م`, 'fa-hand-holding-heart', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
       ['تبرعات عينية مؤكدة', d.confirmedInKindCount, 'fa-gift', 'text-indigo-600', 'bg-indigo-50 text-indigo-600'],
       ['تبرعات قيد الانتظار', d.pendingDonCount, 'fa-clock', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'],
-      ['إجمالي الإنخراطات', d.totalMembers, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'],
-      ['المنخرطون المؤدون', d.paidCount, 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
-      ['غير المؤدين', d.unpaidCount, 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'],
+      ['إجمالي الإنخراطات', d.paidCount, 'fa-users', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
+      ['إنخراط قيد الانتظار', d.unpaidCount, 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'],
+      ['إنخراط منتهي', d.expiredCount, 'fa-user-xmark', 'text-red-600', 'bg-red-50 text-red-600'],
       ['طلبات الانخراط الجديدة', d.pendingReqCount, 'fa-user-clock', 'text-amber-600', 'bg-amber-50 text-amber-600'],
       ['الأنشطة المسجلة', d.activitiesCount, 'fa-camera', 'text-indigo-600', 'bg-indigo-50 text-indigo-600'],
       ['أفكار غير مقروءة', d.unreadIdeas, 'fa-lightbulb', 'text-tyadOrange', 'bg-orange-50 text-orange-600'],
@@ -105,8 +81,9 @@ export function mount(el) {
     q('#memberVisual').innerHTML = `
       <h3 class="font-black text-tyadDark text-sm"><i class="fa-solid fa-user-check text-tyadGreen"></i> توزيع أداء المنخرطين</h3>
       <div class="space-y-3">
-        ${bar('مؤدون', d.paidCount, d.totalMembers, 'bg-tyadGreen')}
-        ${bar('غير مؤدين', d.unpaidCount, d.totalMembers, 'bg-tyadOrange')}
+        ${bar('المنخرطون المؤدون', d.paidCount, d.totalMembers, 'bg-tyadGreen')}
+        ${bar('منتهية العضوية', d.expiredCount, d.totalMembers, 'bg-red-500')}
+        ${bar('في انتظار الأداء', d.unpaidCount, d.totalMembers, 'bg-tyadOrange')}
       </div>`;
 
     const finMax = Math.max(d.totalIncome, d.totalExpenses, 1);
@@ -118,27 +95,33 @@ export function mount(el) {
         ${bar('المصاريف', d.totalExpenses, finMax, 'bg-red-500', ' د.م')}
       </div>`;
 
-    const recent = snap.activities.slice(0, 5);
+    const recent = sc.activities.slice(0, 5);
     q('#recentActs').innerHTML = `
       <h3 class="font-black text-tyadDark text-sm"><i class="fa-solid fa-camera text-indigo-600"></i> أحدث الأنشطة</h3>
       ${recent.length ? `<div class="divide-y">${recent.map((a) => `
         <div class="py-2 flex items-center justify-between gap-2 text-xs">
           <span class="font-bold text-tyadDark truncate">${esc(a.title)}</span>
           <span class="text-slate-400 shrink-0">${fmtDate(a.activity_date || a.created_at)}</span>
-        </div>`).join('')}</div>` : '<p class="text-xs text-slate-400">لا توجد أنشطة مسجلة بعد.</p>'}`;
+        </div>`).join('')}</div>` : '<p class="text-xs text-slate-400">لا توجد أنشطة مسجلة خلال هذه الفترة.</p>'}`;
   }
 
   async function loadAll() {
-    const [m, d, e, a, i] = await Promise.all([
+    const [m, d, e, a, i, pay] = await Promise.all([
       sb.from('members').select('*'),
       sb.from('donations').select('*'),
       sb.from('expenses').select('*'),
       sb.from('activities').select('*').order('created_at', { ascending: false }),
       sb.from('ideas').select('*'),
+      loadPayments(),
     ]);
     const err = [m, d, e, a, i].find((x) => x.error)?.error;
     if (err) throw err;
-    snap = { members: m.data || [], donations: d.data || [], expenses: e.data || [], activities: a.data || [], ideas: i.data || [] };
+    snap = { members: m.data || [], payments: pay || [], donations: d.data || [], expenses: e.data || [], activities: a.data || [], ideas: i.data || [] };
+    registerYears([
+      ...snap.members.flatMap((x) => [x.join_date, x.created_at]), ...snap.payments.map((p) => p.paid_at),
+      ...snap.donations.map((x) => x.donated_at), ...snap.expenses.map((x) => x.spent_at),
+      ...snap.activities.map((x) => x.activity_date || x.created_at), ...snap.ideas.map((x) => x.created_at)]);
+    yearBar.refresh();
     render();
   }
 
@@ -153,55 +136,13 @@ export function mount(el) {
     const btn = q('#genFullPdf'); busy(btn, true, 'جارٍ إنشاء PDF...');
     try {
       if (!snap) await loadAll();
-      const d = calc();
-      const s = await loadSettings();
-      const sign = await signerFor('أمين المال');
-      const ref = refCode('GEN', new Date().toISOString().slice(0, 10));
-      const paidPct = d.totalMembers ? Math.round((d.paidCount / d.totalMembers) * 100) : 0;
-      const finMax = Math.max(d.totalIncome, d.totalExpenses, 1);
-      const pdfBar = (lbl, val, max, col, unit = '') => {
-        const pct = max > 0 ? Math.min(100, Math.round((val / max) * 100)) : 0;
-        return `<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:3px"><span>${esc(lbl)}</span><span>${val}${unit} (${pct}%)</span></div><div style="width:100%;height:12px;background:#e2e8f0;border-radius:6px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${col}"></div></div></div>`;
-      };
-      const body = `
-        ${section('إحصائيات المنخرطين')}
-        ${infoTable([
-          ['إجمالي المنخرطين المعتمدين', String(d.totalMembers)],
-          ['المنخرطون المؤدون', `${d.paidCount} (${paidPct}%)`],
-          ['المنخرطون غير المؤدين', String(d.unpaidCount)],
-          ['طلبات الانخراط قيد الانتظار', String(d.pendingReqCount)],
-        ])}
-        ${section('الملخص المالي')}
-        ${infoTable([
-          ['مداخيل واجبات الانخراط', `${d.memberIncome} درهم`],
-          ['التبرعات المالية المؤكدة', `${d.donationsIncome} درهم`],
-          ['مجموع المداخيل المالية', `<b>${d.totalIncome} درهم</b>`],
-          ['مجموع المصاريف', `<b style="color:#dc2626">${d.totalExpenses} درهم</b>`],
-          ['الرصيد الصافي التقديري', `<b style="color:${d.netBalance >= 0 ? '#1EA83C' : '#dc2626'}">${d.netBalance} درهم</b>`],
-        ])}
-        ${section('تمثيل بياني مختصر')}
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px 16px;border-radius:8px">
-          ${pdfBar('مداخيل الانخراط', d.memberIncome, finMax, '#1D63B8', ' درهم')}
-          ${pdfBar('التبرعات المالية المؤكدة', d.donationsIncome, finMax, '#1EA83C', ' درهم')}
-          ${pdfBar('المصاريف', d.totalExpenses, finMax, '#dc2626', ' درهم')}
-        </div>
-        ${section('التبرعات العينية والأنشطة والأفكار')}
-        ${infoTable([
-          ['التبرعات العينية المؤكدة', String(d.confirmedInKindCount)],
-          ['التبرعات قيد الانتظار', String(d.pendingDonCount)],
-          ['عدد الأنشطة المسجلة', String(d.activitiesCount)],
-          ['الأفكار الواردة (غير المقروءة)', `${snap.ideas.length} (${d.unreadIdeas} غير مقروءة)`],
-        ])}`;
-
-      const html = pageHtml({
-        s, title: 'التقرير العام للجمعية', ref, dateText: 'حرر بتاريخ: ' + today(),
-        body, sign, pageNo: 1, pages: 1, footNote: `تقرير عام صادر بتاريخ ${today()}`
-      });
-      const { pdf } = await renderPages([html]);
+      const years = getYears();
+      const pages = await buildFullReport({ snap, years });
+      const { pdf } = await renderPages(pages);
       const url = URL.createObjectURL(pdf);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `rapport-general-tyad-${new Date().toISOString().slice(0, 10)}.pdf`;
+      a.download = `rapport-general-tyad-${years.join('-')}.pdf`;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       toast('تم تحميل التقرير العام');

@@ -44,9 +44,21 @@ export const infoTable = (rows) => `<table style="width:100%;border-collapse:col
   `<tr style="background:${i % 2 ? '#F8FAFC' : '#fff'}"><td style="width:30%;padding:9px 12px;border:1px solid #e2e8f0;background:#EEF4FB;color:#123D73;font-weight:800;line-height:1.7;vertical-align:top">${esc(l)}</td><td style="padding:9px 12px;border:1px solid #e2e8f0;line-height:1.8;vertical-align:top;font-weight:600">${v || '—'}</td></tr>`).join('')}</table>`;
 export const paragraph = (t) => `<p style="font-size:15px;line-height:2.1;margin:0 0 8px;text-align:justify">${t}</p>`;
 
-/** One A4 page: letterhead (logo + association), title band, body, signature block, footer. */
-export function pageHtml({ s, title, ref, dateText, body, sign, pageNo, pages, footNote }) {
+/** One signature block: role, name, then the association stamp over the signature image. */
+export const signBlock = (s, sign, signatureUrl) => `<div style="text-align:center;min-width:240px"><div style="font-size:14px;font-weight:900;color:#123D73;line-height:1.6">${esc(sign.role)}</div><div style="font-size:12px;color:#64748b;line-height:1.6">${esc(sign.name || '')}</div>
+          <div style="position:relative;height:96px;display:flex;align-items:center;justify-content:center">${s.stamp ? `<img src="${esc(s.stamp)}" crossorigin="anonymous" style="position:absolute;height:104px;opacity:.85" alt="">` : ''}${signatureUrl ? `<img src="${esc(signatureUrl)}" crossorigin="anonymous" style="position:relative;max-height:70px" alt="">` : ''}</div></div>`;
+
+/**
+ * One A4 page: letterhead (logo + association), title band, body, signature block(s), footer.
+ * `sign` = a single signer (treasurer's signature image); `signs` = [{ sign, signature }, ...] for several signers side by side.
+ */
+export function pageHtml({ s, title, ref, dateText, body, sign, signs, pageNo, pages, footNote }) {
   const logo = s.logo ? `<img src="${esc(s.logo)}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:contain" alt="">` : LOGO_SVG;
+  const signRow = signs?.length
+    ? `<div style="padding:0 44px 14px"><div style="font-size:12px;color:#64748b;line-height:1.9;margin-bottom:6px">${esc(footNote || '')}</div><div style="display:flex;justify-content:space-around;align-items:flex-end;border-top:2px solid #E2E8F0;padding-top:12px">${signs.map((x) => signBlock(s, x.sign, x.signature)).join('')}</div></div>`
+    : sign ? `<div style="padding:0 44px 14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:2px solid #E2E8F0;padding-top:12px">
+        <div style="font-size:12px;color:#64748b;line-height:1.9">${esc(footNote || '')}</div>
+        ${signBlock(s, sign, s.signature)}</div></div>` : '';
   return `<div style="width:${PAGE_W}px;height:${PAGE_H}px;background:#fff;direction:rtl;font-family:Cairo,sans-serif;color:#1E293B;position:relative;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column">
     <div style="height:10px;background:linear-gradient(90deg,#1D63B8 0%,#1EA83C 50%,#F37021 100%)"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 44px 16px;border-bottom:2px solid #E2E8F0">
@@ -54,11 +66,8 @@ export function pageHtml({ s, title, ref, dateText, body, sign, pageNo, pages, f
         <div><div style="font-size:22px;font-weight:900;color:#123D73;line-height:1.5">${esc(s.name)}</div><div style="font-size:12px;font-weight:700;color:#1D63B8;line-height:1.5;letter-spacing:.3px">TASSIRA YOUTH ASSOCIATION FOR DEVELOPMENT</div><div style="font-size:12px;color:#64748b;line-height:1.6">${esc(s.address || '')}</div></div></div>
       <div style="text-align:left;font-size:12px;color:#64748b;line-height:1.9"><div>${esc(dateText)}</div><div style="font-family:monospace;font-weight:700;color:#123D73;direction:ltr">${esc(ref)}</div></div></div>
     <div style="margin:22px 44px 0;background:linear-gradient(135deg,#123D73 0%,#1D63B8 70%,#1EA83C 100%);color:#fff;text-align:center;padding:13px 10px"><span style="font-size:23px;font-weight:900;line-height:1.6">${esc(title)}</span></div>
-    <div style="flex:1;padding:6px 44px 0;overflow:hidden">${body}</div>
-    ${sign ? `<div style="padding:0 44px 14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:2px solid #E2E8F0;padding-top:12px">
-        <div style="font-size:12px;color:#64748b;line-height:1.9">${esc(footNote || '')}</div>
-        <div style="text-align:center;min-width:240px"><div style="font-size:14px;font-weight:900;color:#123D73;line-height:1.6">${esc(sign.role)}</div><div style="font-size:12px;color:#64748b;line-height:1.6">${esc(sign.name || '')}</div>
-          <div style="position:relative;height:96px;display:flex;align-items:center;justify-content:center">${s.stamp ? `<img src="${esc(s.stamp)}" crossorigin="anonymous" style="position:absolute;height:104px;opacity:.85" alt="">` : ''}${s.signature ? `<img src="${esc(s.signature)}" crossorigin="anonymous" style="position:relative;max-height:70px" alt="">` : ''}</div></div></div></div>` : ''}
+    <div data-body style="flex:1;padding:6px 44px 0;overflow:hidden">${body}</div>
+    ${signRow}
     <div style="background:#123D73;color:#fff;display:flex;justify-content:space-between;padding:9px 44px;font-size:11px;line-height:1.6"><span>${esc(s.name)} — معاً من أجل تنمية شاملة ومستدامة</span><span>صفحة ${pageNo} / ${pages}</span></div>
   </div>`;
 }
@@ -74,6 +83,11 @@ export const refCode = (prefix, id) => `${prefix}-${String(id).replace(/-/g, '')
 const imagesReady = (root) => Promise.all([...root.querySelectorAll('img')].map((i) => (i.complete && i.naturalWidth ? 1 : new Promise((r) => { i.onload = i.onerror = r; }))));
 const toBlob = (c, type = 'image/png') => new Promise((r) => c.toBlob(r, type));
 
+export async function ensureFonts() {
+  await Promise.all(['400', '600', '700', '800', '900'].map((w) => document.fonts.load(`${w} 16px Cairo`)));
+  await document.fonts.ready;
+}
+
 /** pages: array of full-page HTML strings. Returns { pdf: Blob, preview: Blob (PNG of page 1) }. */
 export async function renderPages(pages) {
   await Promise.all([loadScript(H2C), loadScript(JSPDF)]);
@@ -85,8 +99,7 @@ export async function renderPages(pages) {
   try {
     applyBrand(s);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    await Promise.all(['400', '600', '700', '800', '900'].map((w) => document.fonts.load(`${w} 16px Cairo`)));
-    await document.fonts.ready; await imagesReady(host);
+    await ensureFonts(); await imagesReady(host);
     const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     let preview;
     const els = [...host.querySelectorAll('[data-pg]')];
