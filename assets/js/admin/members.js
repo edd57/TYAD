@@ -35,7 +35,7 @@ export function mount(el, ctx) {
         <input id="q" class="inp sm:col-span-2" placeholder="بحث بالاسم، البطاقة الوطنية، الهاتف...">
         <select id="fPaid" class="inp"><option value="">كل الحالات</option><option value="1">مؤدى</option><option value="0">غير مؤدى أو منتهي</option><option value="p">في انتظار الأداء</option><option value="x">منتهية العضوية</option></select>
         <select id="sort" class="inp"><option value="desc">الأحدث أداءً أولاً</option><option value="asc">الأقدم أداءً أولاً</option></select>
-        <select id="fTitle" class="inp sm:col-span-2"><option value="">كل الصفات</option><option>منخرط</option><option>عضو المكتب المسير</option><option>عضو نشيط</option><option>عضو شرفي</option></select></div></div>
+        <select id="fTitle" class="inp sm:col-span-2"><option value="">كل الصفات</option><option>منخرط</option><option>عضو</option><option>عضو شرفي</option></select></div></div>
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><div class="overflow-x-auto">
       <table class="w-full text-right text-xs sm:text-sm"><thead class="bg-slate-50 text-slate-600 border-b"><tr>
         <th class="py-3 px-3">المنخرط</th><th class="py-3 px-3">البطاقة / الهاتف</th><th class="py-3 px-3 hidden md:table-cell">الصفة</th><th class="py-3 px-3">الأداء وتاريخه</th><th class="py-3 px-3 text-center">إجراءات</th></tr></thead>
@@ -139,7 +139,7 @@ export function mount(el, ctx) {
         <div><label class="lbl">الهاتف</label><input name="phone" dir="ltr" class="inp text-right" placeholder="06XXXXXXXX"></div>
         <div class="col-span-2"><label class="lbl">تاريخ الازدياد</label><input name="birth_info" type="date" class="inp"></div>
         <div class="col-span-2"><label class="lbl">العنوان</label><input name="address" class="inp"></div>
-        <div><label class="lbl">الصفة</label><select name="title" class="inp"><option>منخرط</option><option>عضو المكتب المسير</option><option>عضو نشيط</option><option>عضو شرفي</option></select></div>
+        <div><label class="lbl">الصفة</label><select name="title" class="inp"><option>منخرط</option><option>عضو</option><option>عضو شرفي</option></select></div>
         <div><label class="lbl">المنصب في المكتب المسير</label><select name="board_position" class="inp"><option value="">—</option>${POSITIONS.map((p) => `<option>${p}</option>`).join('')}</select></div>
         <div><label class="lbl">واجب الانخراط (د.م)</label><input name="fee" type="number" min="0" class="inp"></div>
         <div><label class="lbl">تاريخ الانخراط</label><input name="join_date" type="date" class="inp"></div>
@@ -157,7 +157,7 @@ export function mount(el, ctx) {
       r.phone = r.phone ? normalizePhone(r.phone) : null; r.paid = r.paid === 'true'; r.fee = Number(r.fee || 0);
       r.paid_at = r.paid ? r.paid_at : null;
       r.board_order = r.board_position ? POSITIONS.indexOf(r.board_position) + 1 : 99;
-      if (r.board_position) r.title = 'عضو المكتب المسير';
+      if (r.board_position) r.title = 'عضو';
       if (!r.full_name) return toast('الاسم مطلوب', 'err');
       const btn = f.querySelector('#save'); busy(btn, true, 'جارٍ الحفظ...');
       try {

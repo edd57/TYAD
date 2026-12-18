@@ -6,7 +6,8 @@ import { loadBoard, store } from './store.js';
 
 const H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
 const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-export const PAGE_W = 794, PAGE_H = 1123;   // A4 at 96 dpi
+export let PAGE_W = 794, PAGE_H = 1123;   // A4 portrait at 96 dpi
+export const setLandscape = (on) => { PAGE_W = on ? 1123 : 794; PAGE_H = on ? 794 : 1123; };
 
 // ---------- amount in Arabic words (dirhams) ----------
 const ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
@@ -100,13 +101,16 @@ export async function renderPages(pages) {
     applyBrand(s);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     await ensureFonts(); await imagesReady(host);
-    const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    
+    const land = PAGE_W > PAGE_H;
+    const pdf = new window.jspdf.jsPDF({ orientation: land ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+
     let preview;
     const els = [...host.querySelectorAll('[data-pg]')];
     for (let i = 0; i < els.length; i++) {
       const canvas = await window.html2canvas(els[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, width: PAGE_W, height: PAGE_H });
       if (i) pdf.addPage();
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297);
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, land ? 297 : 210, land ? 210 : 297);
       if (i === 0) preview = await toBlob(canvas);
     }
     return { pdf: pdf.output('blob'), preview };

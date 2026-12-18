@@ -1,7 +1,7 @@
 import { loadPayments } from './store.js';
 import { sb } from '../supabase.js';
 import { esc, toast, busy, fmtDate } from '../ui.js';
-import { renderPages } from './reports.js';
+import { renderPages, setLandscape } from './reports.js';
 import { mountYearBar, getYears, registerYears, yearsLabel } from './years.js';
 import { computeScope } from './scope.js';
 import { buildFullReport } from './fullreport.js';
@@ -137,8 +137,13 @@ export function mount(el) {
     try {
       if (!snap) await loadAll();
       const years = getYears();
-      const pages = await buildFullReport({ snap, years });
-      const { pdf } = await renderPages(pages);
+      setLandscape(true);
+      let pdf;
+      try {
+        const pages = await buildFullReport({ snap, years });
+        ({ pdf } = await renderPages(pages));
+      } finally { setLandscape(false); }
+
       const url = URL.createObjectURL(pdf);
       const a = document.createElement('a');
       a.href = url;
