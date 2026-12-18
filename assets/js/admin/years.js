@@ -22,11 +22,14 @@ function load() {
   } catch { /* storage unavailable */ }
   return [curYear()];
 }
-const state = { sel: load(), known: new Set([curYear()]) };
+const stored = (() => { try { return sessionStorage.getItem(KEY) !== null; } catch { return false; } })();
+const state = { sel: load(), known: new Set([curYear()]), auto: !stored };
+const sel = () => (state.auto ? [...state.known].sort((a, b) => a - b) : state.sel);
+
 const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(state.sel)); } catch { /* ignore */ } };
 
-export const getYears = () => [...state.sel];
-export const inYears = (d) => { const y = yearOf(d); return y !== null && state.sel.includes(y); };
+export const getYears = () => [...sel()];
+export const inYears = (d) => { const y = yearOf(d); return y !== null && sel().includes(y); };
 export const registerYears = (dates) => { for (const d of dates) { const y = yearOf(d); if (y) state.known.add(y); } };
 
 /** "2024" · "2020 – 2023" (consecutive) · "2020، 2022، 2024" */
@@ -55,21 +58,21 @@ export function mountYearBar(host, onChange) {
   const draw = () => {
     const all = [...new Set([...state.known, ...state.sel])].sort((a, b) => b - a);
     chips.innerHTML = all.map((y) => {
-      const on = state.sel.includes(y);
+      const on = sel().includes(y);
       return `<button type="button" data-y="${y}" aria-pressed="${on}" class="px-3 py-1 rounded-lg text-xs font-black border transition ${on ? 'bg-tyadBlue text-white border-tyadBlue' : 'bg-white text-slate-600 border-slate-200 hover:border-tyadBlue'}">${y}</button>`;
     }).join('');
   };
-  const set = (arr) => { state.sel = [...new Set(arr)].sort((a, b) => a - b); save(); draw(); onChange?.(); };
+  const set = (arr) => { state.auto = false; state.sel = [...new Set(arr)].sort((a, b) => a - b); save(); draw(); onChange?.(); };
 
   host.onclick = (e) => {
     const c = e.target.closest('[data-y]');
     if (c) {
-      const y = +c.dataset.y;
-      if (state.sel.includes(y)) {
-        if (state.sel.length === 1) return toast('يجب اختيار سنة واحدة على الأقل', 'err');
-        return set(state.sel.filter((x) => x !== y));
+      const y = +c.dataset.y, cur = sel();
+      if (cur.includes(y)) {
+        if (cur.length === 1) return toast('يجب اختيار سنة واحدة على الأقل', 'err');
+        return set(cur.filter((x) => x !== y));
       }
-      return set([...state.sel, y]);
+      return set([...cur, y]);
     }
     if (e.target.closest('[data-all]')) return set([...state.known, ...state.sel]);
     if (e.target.closest('[data-cur]')) return set([curYear()]);
