@@ -33,7 +33,7 @@ export function mount(el, ctx) {
       </div>
       <div class="grid sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
         <input id="q" class="inp sm:col-span-2" placeholder="بحث بالاسم، البطاقة الوطنية، الهاتف...">
-        <select id="fPaid" class="inp"><option value="">كل الحالات</option><option value="1">مؤدى</option><option value="0">غير مؤدى أو منتهي</option><option value="p">في انتظار الأداء</option><option value="x">منتهية العضوية</option></select>
+        <select id="fPaid" class="inp"><option value="">كل الحالات</option><option value="1">مؤدى</option><option value="0">غير مؤدى أو منتهي</option><option value="p">في انتظار الأداء</option><option value="x">إنخراط منتهي</option></select>
         <select id="sort" class="inp"><option value="desc">الأحدث أداءً أولاً</option><option value="asc">الأقدم أداءً أولاً</option></select>
         <select id="fTitle" class="inp sm:col-span-2"><option value="">كل الصفات</option><option>منخرط</option><option>عضو</option><option>عضو شرفي</option></select></div></div>
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><div class="overflow-x-auto">
@@ -71,7 +71,7 @@ export function mount(el, ctx) {
     computeScoped();
     const cnt = (st) => scoped.filter((r) => r.status === st).length, pend = pending();
     const K = [['إجمالي المنخرطين', scoped.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['مؤدون', cnt('paid'), 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
-      ['في انتظار الأداء', cnt('pending'), 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'], ['منتهية العضوية', scoped.filter((r) => r.expiredNow).length, 'fa-user-xmark', 'text-red-600', 'bg-red-50 text-red-600'],
+      ['في انتظار الأداء', cnt('pending'), 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'], ['إنخراط منتهي', scoped.filter((r) => r.expiredNow).length, 'fa-user-xmark', 'text-red-600', 'bg-red-50 text-red-600'],
       ['مداخيل الإنخراط', periodIncome + ' د.م', 'fa-coins', 'text-tyadBlue', 'bg-indigo-50 text-indigo-600']];
     q('#kpis').innerHTML = K.map((k) => `<div class="card !p-4 flex items-center justify-between"><div><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[3]} mt-1">${k[1]}</p></div><div class="w-11 h-11 rounded-xl ${k[4]} flex items-center justify-center text-lg"><i class="fa-solid ${k[2]}"></i></div></div>`).join('');
 
@@ -95,7 +95,7 @@ export function mount(el, ctx) {
     const yearOf = (m) => { const r = info.get(m.id); return r.status === 'paid' ? r.pay.paid_at.slice(0, 4) : r.status === 'expired' ? 'x' : ''; };
     const head = (m, i) => {
       const y = yearOf(m); if (i && yearOf(L[i - 1]) === y) return '';
-      return `<tr class="bg-blue-50"><td colspan="5" class="py-2 px-3 font-black text-tyadDark">${y === 'x' ? 'منتهية العضوية' : y ? 'عضوية سنة ' + y : 'في انتظار الأداء'} (${L.filter((x) => yearOf(x) === y).length})</td></tr>`;
+      return `<tr class="bg-blue-50"><td colspan="5" class="py-2 px-3 font-black text-tyadDark">${y === 'x' ? 'إنخراط منتهي' : y ? 'عضوية سنة ' + y : 'في انتظار الأداء'} (${L.filter((x) => yearOf(x) === y).length})</td></tr>`;
     };
     q('#mbody').innerHTML = L.map((m, i) => `${head(m, i)}<tr class="hover:bg-slate-50">
       <td class="py-2.5 px-3"><div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-full bg-blue-50 border overflow-hidden flex items-center justify-center font-black text-tyadBlue shrink-0">${m.photo_url ? `<img src="${esc(m.photo_url)}" class="w-full h-full object-cover" alt="">` : esc(m.full_name[0])}</div>
