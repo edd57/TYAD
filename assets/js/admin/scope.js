@@ -40,8 +40,7 @@ export function memberScope(members, payments, years) {
     else if (isExpired(m) && ys.has(yearOf(expiryOf(m)))) status = 'expired';
     else if (!m.paid && ys.has(yearOf(m.join_date || m.created_at))) status = 'pending';
     else continue;
-    const superseded = !isActive(m) && !!m.cin && activeCins.has(normCin(m.cin));
-    rows.push({ m, status, pay, superseded, expiredNow: isExpired(m) && !activeCins.has(normCin(m.cin)), amount: inYear.reduce((s, p) => s + Number(p.amount || 0), 0) });
+    rows.push({ m, status, pay, superseded: false, expiredNow: isExpired(m), amount: inYear.reduce((s, p) => s + Number(p.amount || 0), 0) });
   }
   return rows;
 }

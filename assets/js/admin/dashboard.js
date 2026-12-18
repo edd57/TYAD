@@ -81,7 +81,7 @@ export function mount(el) {
         <p class="text-3xl font-black text-tyadGreen">${d.activeNow}</p>
       </div>
       <div class="divide-y divide-slate-100">
-        ${row('إجمالي الإنخراطات في الفترة', d.paidCount)}
+        ${row('إجمالي إنخراطات الفترة المحددة', d.paidCount)}
         ${row('إنخراط منتهي', d.expiredCount, d.expiredCount ? 'text-red-600' : 'text-tyadDark')}
         ${row('الأنشطة المسجلة', d.activitiesCount)}
       </div>`;
@@ -89,7 +89,7 @@ export function mount(el) {
     // 3) money of the selected period
     const finMax = Math.max(d.totalIncome, d.totalExpenses, 1);
     q('#financePanel').innerHTML = `
-      <h3 class="font-black text-tyadDark text-sm">مالية الفترة</h3>
+      <h3 class="font-black text-tyadDark text-sm">مالية الفترة المحددة</h3>
       <div class="space-y-3">
         ${bar('مداخيل الانخراط', d.memberIncome, finMax, 'bg-tyadBlue')}
         ${bar('التبرعات المالية ', d.donationsIncome, finMax, 'bg-tyadGreen')}
