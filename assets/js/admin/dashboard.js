@@ -22,11 +22,11 @@ export function mount(el) {
 
     <div id="yearBar"></div>
 
-    <div id="dashKpis" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+    <div id="dashHero" class="rounded-2xl bg-tyadDark text-white p-5 sm:p-6"></div>
 
     <div class="grid gap-4 lg:grid-cols-2">
-      <div class="card space-y-4" id="memberVisual"></div>
-      <div class="card space-y-4" id="financeVisual"></div>
+      <div class="card space-y-4" id="memberPanel"></div>
+      <div class="card space-y-4" id="financePanel"></div>
     </div>
 
     <div class="card space-y-3" id="recentActs"></div>
@@ -39,60 +39,64 @@ export function mount(el) {
   const scope = () => computeScope(snap, getYears());
   const calc = () => scope().d;
 
-  const bar = (label, val, max, colorClass, unit = '') => {
+  const n = (v) => Number(v || 0).toLocaleString('en-US');
+  const bar = (label, val, max, colorClass) => {
     const pct = max > 0 ? Math.min(100, Math.round((val / max) * 100)) : 0;
     return `<div>
       <div class="flex justify-between text-xs font-bold mb-1">
-        <span class="text-slate-700">${esc(label)}</span>
-        <span class="text-tyadDark">${val}${unit} (${pct}%)</span>
+        <span class="text-slate-600">${esc(label)}</span>
+        <span class="text-tyadDark">${n(val)} د.م</span>
       </div>
-      <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+      <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
         <div class="h-full ${colorClass} transition-all duration-300" style="width:${pct}%"></div>
       </div>
     </div>`;
   };
+  // plain label/value line: no box, no icon, so the eye stays on the numbers
+  const row = (label, value, tone = 'text-tyadDark') => `
+    <div class="flex items-center justify-between py-2.5 text-sm">
+      <span class="text-slate-600 font-bold">${label}</span>
+      <span class="font-black ${tone}">${value}</span>
+    </div>`;
 
   function render() {
     const sc = scope(), d = sc.d;
     q('#dashPeriod').textContent = yearsLabel();
-    const cards = [
-      ['الرصيد الصافي التقديري', `${d.netBalance} د.م`, 'fa-scale-balanced', d.netBalance >= 0 ? 'text-tyadGreen' : 'text-red-600', 'bg-slate-100 text-tyadDark'],
-      ['مجموع المصاريف', `${d.totalExpenses} د.م`, 'fa-money-bill-transfer', 'text-red-600', 'bg-red-50 text-red-600'],
-      ['التبرعات المالية المؤكدة', `${d.donationsIncome} د.م`, 'fa-hand-holding-heart', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
-      ['تبرعات عينية مؤكدة', d.confirmedInKindCount, 'fa-gift', 'text-indigo-600', 'bg-indigo-50 text-indigo-600'],
-      ['تبرعات قيد الانتظار', d.pendingDonCount, 'fa-clock', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'],
-      ['إجمالي الإنخراطات', d.paidCount, 'fa-users', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
-      ['إنخراط قيد الانتظار', d.unpaidCount, 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'],
-      ['إنخراط منتهي', d.expiredCount, 'fa-user-xmark', 'text-red-600', 'bg-red-50 text-red-600'],
-      ['طلبات الانخراط الجديدة', d.pendingReqCount, 'fa-user-clock', 'text-amber-600', 'bg-amber-50 text-amber-600'],
-      ['الأنشطة المسجلة', d.activitiesCount, 'fa-camera', 'text-indigo-600', 'bg-indigo-50 text-indigo-600'],
-      ['أفكار غير مقروءة', d.unreadIdeas, 'fa-lightbulb', 'text-tyadOrange', 'bg-orange-50 text-orange-600'],
-    ];
 
-    q('#dashKpis').innerHTML = cards.map(([l, v, ic, tc, bc]) => `
-      <div class="card !p-3.5 flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <p class="text-[11px] text-slate-500 font-bold truncate">${l}</p>
-          <p class="text-xl font-black ${tc} mt-0.5 truncate">${v}</p>
-        </div>
-        <div class="w-10 h-10 rounded-xl ${bc} flex items-center justify-center shrink-0"><i class="fa-solid ${ic}"></i></div>
-      </div>`).join('');
-
-    q('#memberVisual').innerHTML = `
-      <h3 class="font-black text-tyadDark text-sm"><i class="fa-solid fa-user-check text-tyadGreen"></i> توزيع أداء المنخرطين</h3>
-      <div class="space-y-3">
-        ${bar('المنخرطون المؤدون', d.paidCount, d.totalMembers, 'bg-tyadGreen')}
-        ${bar('منتهية العضوية', d.expiredCount, d.totalMembers, 'bg-red-500')}
-        ${bar('في انتظار الأداء', d.unpaidCount, d.totalMembers, 'bg-tyadOrange')}
+    // 1) the one number that matters: everything the association holds today, whatever years are selected
+    const sign = (v) => (v < 0 ? 'text-red-300' : 'text-white');
+    q('#dashHero').innerHTML = `
+      <p class="text-xs font-bold text-blue-200"><i class="fa-solid fa-vault"></i> الرصيد الإجمالي للجمعية (كل السنوات)</p>
+      <p class="mt-1 text-3xl sm:text-4xl font-black ${d.treasury < 0 ? 'text-red-300' : 'text-white'}"><span dir="ltr" class="inline-block">${n(d.treasury)}</span> <span class="text-base font-bold text-blue-200">د.م</span></p>
+      <div class="mt-4 pt-3 border-t border-white/15 grid grid-cols-2 gap-3 text-xs">
+        <div><p class="text-blue-200 font-bold">صافي الفترة المحددة</p><p class="mt-0.5 text-base font-black ${sign(d.netBalance)}"><span dir="ltr" class="inline-block">${n(d.netBalance)}</span> د.م</p></div>
+        <div><p class="text-blue-200 font-bold">رصيد السنوات خارج الفترة</p><p class="mt-0.5 text-base font-black ${sign(d.otherYearsBalance)}"><span dir="ltr" class="inline-block">${n(d.otherYearsBalance)}</span> د.م</p></div>
       </div>`;
 
+    // 2) members
+    q('#memberPanel').innerHTML = `
+      <h3 class="font-black text-tyadDark text-sm">المنخرطون</h3>
+      <div class="rounded-xl bg-green-50 px-4 py-3 flex items-center justify-between">
+        <div><p class="text-xs font-bold text-slate-600">منخرطون نشطون حالياً</p><p class="text-[11px] text-slate-400">عضويتهم سارية اليوم</p></div>
+        <p class="text-3xl font-black text-tyadGreen">${d.activeNow}</p>
+      </div>
+      <div class="divide-y divide-slate-100">
+        ${row('إجمالي الإنخراطات في الفترة', d.paidCount)}
+        ${row('إنخراط منتهي', d.expiredCount, d.expiredCount ? 'text-red-600' : 'text-tyadDark')}
+        ${row('الأنشطة المسجلة', d.activitiesCount)}
+      </div>`;
+
+    // 3) money of the selected period
     const finMax = Math.max(d.totalIncome, d.totalExpenses, 1);
-    q('#financeVisual').innerHTML = `
-      <h3 class="font-black text-tyadDark text-sm"><i class="fa-solid fa-coins text-tyadBlue"></i> المداخيل مقابل المصاريف</h3>
+    q('#financePanel').innerHTML = `
+      <h3 class="font-black text-tyadDark text-sm">مالية الفترة</h3>
       <div class="space-y-3">
-        ${bar('مداخيل الانخراط', d.memberIncome, finMax, 'bg-tyadBlue', ' د.م')}
-        ${bar('التبرعات المالية المؤكدة', d.donationsIncome, finMax, 'bg-tyadGreen', ' د.م')}
-        ${bar('المصاريف', d.totalExpenses, finMax, 'bg-red-500', ' د.م')}
+        ${bar('مداخيل الانخراط', d.memberIncome, finMax, 'bg-tyadBlue')}
+        ${bar('التبرعات المالية ', d.donationsIncome, finMax, 'bg-tyadGreen')}
+        ${bar('المصاريف', d.totalExpenses, finMax, 'bg-red-500')}
+      </div>
+      <div class="divide-y divide-slate-100 border-t border-slate-100">
+        ${row('تبرعات عينية مؤكدة', d.confirmedInKindCount)}
       </div>`;
 
     const recent = sc.activities.slice(0, 5);

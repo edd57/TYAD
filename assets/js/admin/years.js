@@ -33,7 +33,7 @@ export const inYears = (d) => { const y = yearOf(d); return y !== null && sel().
 export const registerYears = (dates) => { for (const d of dates) { const y = yearOf(d); if (y) state.known.add(y); } };
 
 /** "2024" · "2020 – 2023" (consecutive) · "2020، 2022، 2024" */
-export function yearsLabel(arr = state.sel) {
+export function yearsLabel(arr = sel()) {
   const a = [...arr].sort((x, y) => x - y);
   if (a.length <= 1) return String(a[0] ?? curYear());
   const consecutive = a.every((y, i) => i === 0 || y === a[i - 1] + 1);

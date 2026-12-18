@@ -18,10 +18,15 @@ export const addYear = (d) => { if (!d) return ''; const x = new Date(d + 'T12:0
  *  `expiredNow` is true for anyone whose membership is expired today, even if they paid in an earlier selected year
  *  - pending: approved, has not paid yet, registered in the selected years
  * Expired members are NOT counted as pending.
+ *
+ * A person who re-registered has several member rows with the same CIN. When one of them is active today, the
+ * older (expired) rows are flagged `superseded`: callers must not list or count them as members, but their
+ * payments are real money, so `amount` stays on the row and income totals keep using it.
  */
+export const normCin = (c) => String(c || '').replace(/\s+/g, '').toUpperCase();
+
 export function memberScope(members, payments, years) {
   const ys = new Set(years);
-  const normCin = (c) => String(c || '').replace(/\s+/g, '').toUpperCase();
   const activeCins = new Set(members.filter((x) => x.status === 'approved' && isActive(x) && x.cin).map((x) => normCin(x.cin)));
   const byMember = new Map();
   for (const p of paymentList(members, payments)) { if (!byMember.has(p.member_id)) byMember.set(p.member_id, []); byMember.get(p.member_id).push(p); }
@@ -35,9 +40,17 @@ export function memberScope(members, payments, years) {
     else if (isExpired(m) && ys.has(yearOf(expiryOf(m)))) status = 'expired';
     else if (!m.paid && ys.has(yearOf(m.join_date || m.created_at))) status = 'pending';
     else continue;
-    rows.push({ m, status, pay, expiredNow: isExpired(m) && !activeCins.has(normCin(m.cin)), amount: inYear.reduce((s, p) => s + Number(p.amount || 0), 0) });
+    const superseded = !isActive(m) && !!m.cin && activeCins.has(normCin(m.cin));
+    rows.push({ m, status, pay, superseded, expiredNow: isExpired(m) && !activeCins.has(normCin(m.cin)), amount: inYear.reduce((s, p) => s + Number(p.amount || 0), 0) });
   }
   return rows;
+}
+
+/** Members whose membership is valid today (one per person: re-registrations with the same CIN count once). */
+export function activeMembersNow(members) {
+  const seen = new Set();
+  for (const m of members) if (m.status === 'approved' && isActive(m)) seen.add(normCin(m.cin) || m.id);
+  return seen.size;
 }
 
 const sum = (a, f) => a.reduce((s, x) => s + Number(f(x) || 0), 0);
@@ -46,7 +59,8 @@ const sum = (a, f) => a.reduce((s, x) => s + Number(f(x) || 0), 0);
 export function computeScope(snap, years) {
   const ys = new Set(years);
   const inY = (d) => ys.has(yearOf(d));
-  const memberRows = memberScope(snap.members, snap.payments, years);
+  const allRows = memberScope(snap.members, snap.payments, years);
+  const memberRows = allRows.filter((r) => !r.superseded);   // people shown / counted
   const donations = snap.donations.filter((r) => inY(r.donated_at));
   const expenses = snap.expenses.filter((r) => inY(r.spent_at));
   const activities = snap.activities.filter((a) => inY(a.activity_date || a.created_at));
@@ -54,9 +68,15 @@ export function computeScope(snap, years) {
   const requests = snap.members.filter((m) => m.status === 'pending' && inY(m.created_at));
 
   const money = donations.filter((r) => r.status === 'confirmed' && r.kind === 'money');
-  const memberIncome = sum(memberRows, (r) => r.amount);
+  const memberIncome = sum(allRows, (r) => r.amount);       // money received, including superseded old records
   const donationsIncome = sum(money, (r) => r.amount);
   const totalExpenses = sum(expenses, (r) => r.amount);
+
+  // everything the association holds today: all income ever received minus all expenses ever paid, whatever the selected years
+  const approvedIds = new Set(snap.members.filter((m) => m.status === 'approved').map((m) => m.id));
+  const treasury = sum(paymentList(snap.members, snap.payments).filter((p) => approvedIds.has(p.member_id)), (p) => p.amount)
+    + sum(snap.donations.filter((r) => r.status === 'confirmed' && r.kind === 'money'), (r) => r.amount)
+    - sum(snap.expenses, (r) => r.amount);
   const count = (s) => memberRows.filter((r) => r.status === s).length;
   const d = {
     totalMembers: memberRows.length,
@@ -71,6 +91,9 @@ export function computeScope(snap, years) {
     totalExpenses,
     totalIncome: memberIncome + donationsIncome,
     netBalance: memberIncome + donationsIncome - totalExpenses,
+    treasury,                                               // all-time balance
+    otherYearsBalance: treasury - (memberIncome + donationsIncome - totalExpenses),   // what sits outside the selected years
+    activeNow: activeMembersNow(snap.members),
     activitiesCount: activities.length,
     ideasCount: ideas.length,
     unreadIdeas: ideas.filter((i) => !i.is_read).length,

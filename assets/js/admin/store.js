@@ -20,6 +20,9 @@ export const treasurerName = () => store.board.find((b) => b.board_position === 
 // the number exists only once the member has paid (assigned by the database, in order of payment)
 export const code = (m) => (m.member_no ? 'TYAD-' + String(m.member_no).padStart(4, '0') : '—');
 
-export const expiryOf = (m) => { if (!m.paid_at) return ''; const d = new Date(m.paid_at + 'T12:00:00'); d.setFullYear(d.getFullYear() + 1); return d.toLocaleDateString('sv-SE'); };
+const plusOneYear = (iso) => { const d = new Date(iso + 'T12:00:00'); d.setFullYear(d.getFullYear() + 1); return d.toLocaleDateString('sv-SE'); };
+// the stored expiry date (members.expires_at, autofilled as paid_at + 1 year); falls back to the computed one
+// for rows saved before the 11_member_expiry.sql migration was run
+export const expiryOf = (m) => { if (!m.paid_at) return ''; return m.expires_at || plusOneYear(m.paid_at); };
 export const isExpired = (m) => !!(m.paid && m.paid_at && expiryOf(m) <= new Date().toLocaleDateString('sv-SE'));
 export const isActive = (m) => !!m.paid && !isExpired(m);

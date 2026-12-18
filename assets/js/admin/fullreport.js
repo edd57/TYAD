@@ -132,11 +132,11 @@ export async function buildFullReport({ snap, years }) {
       ['طلبات الانخراط قيد الانتظار', String(d.pendingReqCount)]])}`,
     `${section('الملخص المالي')}${infoTable([
       ['مداخيل واجبات الانخراط', `${num(d.memberIncome)} درهم`],
-      ['التبرعات المالية المؤكدة', `${num(d.donationsIncome)} درهم`],
+      ['التبرعات المالية ', `${num(d.donationsIncome)} درهم`],
       ['مجموع المداخيل المالية', `<b>${num(d.totalIncome)} درهم</b>`],
       ['مجموع المصاريف', `<b style="color:#dc2626">${num(d.totalExpenses)} درهم</b>`],
       ['الرصيد الصافي التقديري', `<b style="color:${d.netBalance >= 0 ? '#1EA83C' : '#dc2626'}">${num(d.netBalance)} درهم</b>`]])}`,
-    `${section('تمثيل بياني مختصر')}<div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px 16px;border-radius:8px">${pdfBar('مداخيل الانخراط', d.memberIncome, '#1D63B8')}${pdfBar('التبرعات المالية المؤكدة', d.donationsIncome, '#1EA83C')}${pdfBar('المصاريف', d.totalExpenses, '#dc2626')}</div>`,
+    `${section('تمثيل بياني مختصر')}<div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px 16px;border-radius:8px">${pdfBar('مداخيل الانخراط', d.memberIncome, '#1D63B8')}${pdfBar('التبرعات المالية ', d.donationsIncome, '#1EA83C')}${pdfBar('المصاريف', d.totalExpenses, '#dc2626')}</div>`,
     `${section('التبرعات العينية والأنشطة والأفكار')}${infoTable([
       ['التبرعات العينية المؤكدة', String(d.confirmedInKindCount)],
       ['التبرعات قيد الانتظار', String(d.pendingDonCount)],
@@ -175,11 +175,11 @@ export async function buildFullReport({ snap, years }) {
   const stD = { pending: 'في الانتظار', confirmed: 'مؤكد', rejected: 'مرفوض' };
   sections.push({ title: 'سجل التبرعات', bodies: paginateTable(s, {
     title: 'سجل التبرعات',
-    intro: infoTable([periodRow, ['عدد التبرعات المسجلة', String(drows.length)], ['التبرعات المالية المؤكدة', `${num(d.donationsIncome)} درهم`], ['التبرعات العينية المؤكدة', String(d.confirmedInKindCount)], ['قيد الانتظار', String(d.pendingDonCount)]]) + '<div style="height:12px"></div>',
+    intro: infoTable([periodRow, ['عدد التبرعات المسجلة', String(drows.length)], ['التبرعات المالية ', `${num(d.donationsIncome)} درهم`], ['التبرعات العينية المؤكدة', String(d.confirmedInKindCount)], ['قيد الانتظار', String(d.pendingDonCount)]]) + '<div style="height:12px"></div>',
     cols: [
       { h: 'التاريخ', v: (r) => fmtDate(r.donated_at) }, { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || 'فاعل خير' }, { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي') },
       { h: 'المبلغ / التبرع', v: (r) => (r.kind === 'in_kind' ? r.item : num(r.amount) + ' د.م') }, { h: 'المصدر', v: (r) => METHODS[r.method] || r.method || '' }, { h: 'الحالة', v: (r) => stD[r.status] || r.status }],
-    rows: drows, total: `مجموع التبرعات المالية المؤكدة: ${num(d.donationsIncome)} د.م`, empty: 'لا توجد تبرعات خلال هذه الفترة' }) });
+    rows: drows, total: `مجموع التبرعات المالية : ${num(d.donationsIncome)} د.م`, empty: 'لا توجد تبرعات خلال هذه الفترة' }) });
 
   // 4) expenses
   const erows = [...sc.expenses].sort(byDate((r) => r.spent_at));

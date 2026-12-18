@@ -25,7 +25,7 @@ export function mount(el, ctx) {
 
   const visible = () => { const f = q('#f').value, t = q('#s').value.trim().toLowerCase(); return inFrame().filter((r) => (!f || r.status === f) && (!t || [r.donor_name, r.display_name, r.item].join(' ').toLowerCase().includes(t))); };
   const spec = () => { const L = visible(), total = L.filter((r) => r.status === 'confirmed' && r.kind === 'money').reduce((s, r) => s + Number(r.amount), 0);
-    return { title: 'سجل التبرعات — ' + yearsLabel(), sheet: 'التبرعات', filename: 'donations-' + getYears().join('-'), rows: L, footer: `مجموع التبرعات المالية المؤكدة (${yearsLabel()}): ${total} د.م`, columns: [
+    return { title: 'سجل التبرعات — ' + yearsLabel(), sheet: 'التبرعات', filename: 'donations-' + getYears().join('-'), rows: L, footer: `مجموع التبرعات المالية  (${yearsLabel()}): ${total} د.م`, columns: [
       { h: 'التاريخ', v: (r) => fmtStamp(r.donated_at) }, { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || '—' },
       { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي') }, { h: 'المبلغ (د.م)', v: (r) => (r.kind === 'money' ? Number(r.amount) : '') }, { h: 'التبرع العيني', v: (r) => r.item || '' },
       { h: 'المصدر', v: (r) => METHODS[r.method] || r.method || '' }, { h: 'الحالة', v: (r) => ST[r.status][0] }, { h: 'ملاحظة', v: (r) => r.note || '' },
@@ -34,7 +34,7 @@ export function mount(el, ctx) {
   q('#xlsx').onclick = run(q('#xlsx'), exportXlsx); q('#pdf').onclick = run(q('#pdf'), exportPdf);
   function render() {
     const frame = inFrame(), conf = frame.filter((r) => r.status === 'confirmed'), money = conf.filter((r) => r.kind === 'money');
-    q('#stats').innerHTML = [['مجموع التبرعات المالية المؤكدة', money.reduce((s, r) => s + Number(r.amount), 0) + ' د.م', 'text-tyadGreen'], ['عدد التبرعات المؤكدة', conf.length, 'text-tyadBlue'],
+    q('#stats').innerHTML = [['مجموع التبرعات المالية ', money.reduce((s, r) => s + Number(r.amount), 0) + ' د.م', 'text-tyadGreen'], ['عدد التبرعات المؤكدة', conf.length, 'text-tyadBlue'],
       ['تبرعات عينية', conf.filter((r) => r.kind === 'in_kind').length, 'text-indigo-600'], ['في الانتظار', frame.filter((r) => r.status === 'pending').length, 'text-tyadOrange']]
       .map((k) => `<div class="card !p-4"><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[2]} mt-1">${k[1]}</p></div>`).join('');
     q('#body').innerHTML = visible().map((r) => `<tr data-id="${r.id}">
