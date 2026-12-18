@@ -1,7 +1,7 @@
 // Generates + stores the official Arabic PDFs: donation statement, expense report, activity report.
 // Each is generated when the record is saved/confirmed and only displayed afterwards (like member cards).
 import { sb } from '../supabase.js';
-import { esc, toast, loadSettings, fmtDate, fmtDateTime, downloadUrl, shareImage, prefetchFile } from '../ui.js';
+import { esc, toast, loadSettings, fmtDate, downloadUrl, shareImage, prefetchFile } from '../ui.js';
 import { modal } from './modal.js';
 import { section, infoTable, paragraph, pageHtml, signerFor, amountWords, refCode, buildAndStore, today, PAGE_W } from './reports.js';
 export function openDocViewer({ title, imgUrl, pdfUrl, name, waText, phone, onRegen }) {
@@ -34,7 +34,7 @@ const generic = (fn) => { const m = new Map(); return (id) => { if (!m.has(id)) 
 export const generateDonationStatement = generic(async (id) => {
   const { data: r, error } = await sb.from('donations').select('*').eq('id', id).single(); if (error) throw error;
   const s = await loadSettings(), sign = await signerFor('أمين المال');
-  const who = r.donor_name || r.display_name || 'فاعل خير', ref = refCode('DON', r.id), inKind = r.kind === 'in_kind', when = fmtDateTime(r.donated_at);
+  const who = r.donor_name || r.display_name || 'فاعل خير', ref = refCode('DON', r.id), inKind = r.kind === 'in_kind', when = fmtDate(r.donated_at);
   const text = inKind
     ? `تشهد ${esc(s.name)} بأنها توصلت من السيد(ة) <b>${esc(who)}</b> بتبرع عيني يتمثل في: <b>${esc(r.item)}</b>، وذلك بتاريخ <b>${esc(fmtDate(r.donated_at))}</b>، لفائدة أنشطة الجمعية ومشاريعها.`
     : `تشهد ${esc(s.name)} بأنها توصلت من السيد(ة) <b>${esc(who)}</b> بمبلغ قدره <b>${money(r.amount)} درهم</b> (${esc(amountWords(r.amount))})، وذلك بتاريخ <b>${esc(fmtDate(r.donated_at))}</b>، على سبيل التبرع لفائدة أنشطة الجمعية ومشاريعها.`;
@@ -77,7 +77,7 @@ export const generateExpenseReport = generic(async (id) => {
     const body = `<div style="margin-top:22px">${paragraph(text)}</div>
       ${amountBox('المبلغ المصروف', money(r.amount) + ' درهم', amountWords(r.amount), '#F37021')}
       ${section('تفاصيل المصروف')}
-      ${infoTable([['رقم المرجع', `<span dir="ltr" style="font-family:monospace">${ref}</span>`], ['تاريخ ووقت الصرف', esc(fmtDateTime(r.spent_at))], ['ما صُرف عليه', esc(r.purpose)], ['المبلغ', `${money(r.amount)} درهم`],
+      ${infoTable([['رقم المرجع', `<span dir="ltr" style="font-family:monospace">${ref}</span>`], ['تاريخ ووقت الصرف', esc(fmtDate(r.spent_at))], ['ما صُرف عليه', esc(r.purpose)], ['المبلغ', `${money(r.amount)} درهم`],
         ['المبلغ بالحروف', esc(amountWords(r.amount))], ['منفذ العملية', r.spent_by ? esc(r.spent_by) : ''], r.details ? ['التفاصيل', nl(r.details)] : null,
         ['وثيقة الإثبات', r.receipt_url ? (img ? 'مرفقة في الصفحة الموالية' : 'ملف PDF محفوظ لدى الجمعية') : 'غير مرفقة']])}
       <div style="display:flex;gap:18px;margin-top:26px"><div style="flex:1;border:1px dashed #94a3b8;padding:10px 14px;min-height:96px;text-align:center"><div style="font-size:13px;font-weight:800;color:#123D73;line-height:1.7">منفذ العملية</div><div style="font-size:12px;color:#64748b;line-height:1.7">${esc(r.spent_by || '')}</div><div style="font-size:11px;color:#94a3b8;margin-top:8px">الاسم والتوقيع</div></div></div>`;

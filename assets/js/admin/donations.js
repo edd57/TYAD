@@ -1,5 +1,5 @@
 import { sb } from '../supabase.js';
-import { esc, toast, fmtDateTime, waNum, upload, copyText, busy, attachLink, toLocalInput, fromLocalInput, fmtStamp } from '../ui.js';
+import { esc, toast, fmtDate, waNum, upload, copyText, busy, attachLink, toDateInput, fromDateInput, fmtStamp } from '../ui.js';
 import { exportXlsx, exportPdf } from './export.js';
 import { modal } from './modal.js';
 import { showDonationStatement, regenDonationStatement } from './statements.js';
@@ -38,7 +38,7 @@ export function mount(el, ctx) {
       ['تبرعات عينية', conf.filter((r) => r.kind === 'in_kind').length, 'text-indigo-600'], ['في الانتظار', frame.filter((r) => r.status === 'pending').length, 'text-tyadOrange']]
       .map((k) => `<div class="card !p-4"><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[2]} mt-1">${k[1]}</p></div>`).join('');
     q('#body').innerHTML = visible().map((r) => `<tr data-id="${r.id}">
-      <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${fmtDateTime(r.donated_at)}</td>
+      <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${fmtDate(r.donated_at)}</td>
       <td class="p-3"><b class="text-tyadDark">${esc(r.donor_name || r.display_name || '—')}</b><p class="text-[11px] text-slate-400">يظهر للعموم: ${esc(r.display_name || 'فاعل خير')}</p>
         ${r.donor_phone ? `<a class="text-[11px] text-tyadGreen" dir="ltr" target="_blank" href="https://wa.me/${waNum(r.donor_phone)}">${esc(r.donor_phone)}</a>` : ''}${r.note ? `<p class="text-[11px] text-slate-500 max-w-[14rem]"><i class="fa-regular fa-note-sticky"></i> ${esc(r.note)}</p>` : ''}</td>
       <td class="p-3">${r.kind === 'in_kind' ? `<span class="bg-indigo-50 text-indigo-600 text-[10px] font-extrabold px-2 py-0.5 rounded-md">عيني</span><p class="font-bold">${esc(r.item)}</p>` : `<b class="text-tyadGreen">${Number(r.amount)} د.م</b>`}</td>
@@ -75,7 +75,7 @@ export function mount(el, ctx) {
       <div class="grid grid-cols-2 gap-3"><div><label class="lbl">اسم المتبرع</label><input id="dname" class="inp" value="${esc(r.donor_name || '')}"></div><div><label class="lbl">هاتف المتبرع</label><input id="phone" dir="ltr" class="inp text-right" value="${esc(r.donor_phone || '')}"></div></div>
       <div><label class="lbl">كيف يظهر اسمه للعموم؟</label><select id="mode" class="inp"><option value="anon">فاعل خير (مجهول)</option><option value="real">باسمه الحقيقي</option><option value="alias">اسم مستعار</option></select><input id="alias" class="inp mt-2 hidden" placeholder="الاسم المستعار"></div>
       <div class="grid grid-cols-2 gap-3"><div><label class="lbl">المصدر / طريقة التبرع</label><select id="method" class="inp">${Object.entries(METHODS).map(([k, v]) => `<option value="${k}" ${k === r.method ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div><label class="lbl">التاريخ</label><input id="when" type="date" class="inp" value="${toLocalInput(r.donated_at)}"></div></div>
+        <div><label class="lbl">التاريخ</label><input id="when" type="date" class="inp" value="${toDateInput(r.donated_at)}"></div></div>
       <div><label class="lbl">مرفق (صورة أو PDF لإثبات التحويل)</label><input id="file" type="file" accept="image/*,application/pdf" class="text-xs w-full">${r.receipt_url ? `<p class="text-xs mt-1">المرفق الحالي: ${attachLink(r.receipt_url)} <span class="text-slate-400">(اختيار ملف جديد يستبدله)</span></p>` : ''}</div>
       <div><label class="lbl">ملاحظة (داخلية)</label><textarea id="note" rows="2" class="inp">${esc(r.note || '')}</textarea></div>
       <div><label class="lbl">الحالة</label><select id="status" class="inp"><option value="confirmed">مؤكد</option><option value="pending">في الانتظار</option><option value="rejected">مرفوض</option></select></div>
@@ -93,7 +93,7 @@ export function mount(el, ctx) {
       const btn = $$('#save'); busy(btn, true, 'جارٍ الحفظ...');
       try {
         const payload = { kind, amount: kind === 'money' ? amount : null, item: kind === 'in_kind' ? item : null, donor_name: dname || null, donor_phone: $$('#phone').value.trim() || null,
-          display_name: md === 'anon' ? null : md === 'real' ? dname : $$('#alias').value.trim(), method: $$('#method').value, donated_at: fromLocalInput($$('#when').value), note: $$('#note').value.trim() || null, status: $$('#status').value };
+          display_name: md === 'anon' ? null : md === 'real' ? dname : $$('#alias').value.trim(), method: $$('#method').value, donated_at: fromDateInput($$('#when').value), note: $$('#note').value.trim() || null, status: $$('#status').value };
         const file = $$('#file').files[0]; if (file) payload.receipt_url = await upload(file, 'receipts');
         Object.assign(payload, { statement_url: null, statement_img_url: null });
         const { data: saved, error } = await (id ? sb.from('donations').update(payload).eq('id', id) : sb.from('donations').insert(payload)).select('id').single();

@@ -1,8 +1,10 @@
 import { sb } from './supabase.js';
 
+export const toDateInput = (d) => (d ? dateOnly(d) : new Date().toLocaleDateString('sv-SE'));
+export const fromDateInput = (v) => v || new Date().toLocaleDateString('sv-SE');
 export const $ = (id) => document.getElementById(id);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('ar-MA', { year: 'numeric', month: 'short', day: 'numeric' }) : '');
+export const fmtDate = (d) => (d ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00' : d).toLocaleDateString('ar-MA', { year: 'numeric', month: 'short', day: 'numeric' }) : '');
 export const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('ar-MA', { dateStyle: 'short', timeStyle: 'short' }) : '');
 export const waNum = (p) => { p = String(p || '').replace(/\D/g, ''); return p.startsWith('0') ? '212' + p.slice(1) : p.length === 9 ? '212' + p : p; };
 

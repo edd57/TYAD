@@ -2,7 +2,7 @@
 //   cover page -> general statistics -> yearly breakdown (several years) -> members, donations, expenses,
 //   activities lists -> closing page signed and stamped by the president and the treasurer.
 // Returns an array of A4 page HTML strings, rendered to PDF by reports.js `renderPages`.
-import { esc, loadSettings, fmtDate, fmtDateTime, LOGO_SVG } from '../ui.js';
+import { esc, loadSettings, fmtDate, LOGO_SVG } from '../ui.js';
 import { pageHtml, section, infoTable, paragraph, signerFor, today, refCode, ensureFonts, PAGE_W, PAGE_H } from './reports.js';
 import { code, expiryOf } from './store.js';
 import { computeScope } from './scope.js';
@@ -176,7 +176,7 @@ export async function buildFullReport({ snap, years }) {
     title: 'سجل التبرعات',
     intro: infoTable([periodRow, ['عدد التبرعات المسجلة', String(drows.length)], ['التبرعات المالية المؤكدة', `${num(d.donationsIncome)} درهم`], ['التبرعات العينية المؤكدة', String(d.confirmedInKindCount)], ['قيد الانتظار', String(d.pendingDonCount)]]) + '<div style="height:12px"></div>',
     cols: [
-      { h: 'التاريخ', v: (r) => fmtDateTime(r.donated_at) }, { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || 'فاعل خير' }, { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي') },
+      { h: 'التاريخ', v: (r) => fmtDate(r.donated_at) }, { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || 'فاعل خير' }, { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي') },
       { h: 'المبلغ / التبرع', v: (r) => (r.kind === 'in_kind' ? r.item : num(r.amount) + ' د.م') }, { h: 'المصدر', v: (r) => METHODS[r.method] || r.method || '' }, { h: 'الحالة', v: (r) => stD[r.status] || r.status }],
     rows: drows, total: `مجموع التبرعات المالية المؤكدة: ${num(d.donationsIncome)} د.م`, empty: 'لا توجد تبرعات خلال هذه الفترة' }) });
 
@@ -186,7 +186,7 @@ export async function buildFullReport({ snap, years }) {
     title: 'سجل المصاريف',
     intro: infoTable([periodRow, ['عدد عمليات الصرف', String(erows.length)], ['مجموع المصاريف', `${num(d.totalExpenses)} درهم`]]) + '<div style="height:12px"></div>',
     cols: [
-      { h: 'التاريخ', v: (r) => fmtDateTime(r.spent_at) }, { h: 'المبلغ (د.م)', v: (r) => num(r.amount) }, { h: 'صُرف في', v: (r) => r.purpose },
+      { h: 'التاريخ', v: (r) => fmtDate(r.spent_at) }, { h: 'المبلغ (د.م)', v: (r) => num(r.amount) }, { h: 'صُرف في', v: (r) => r.purpose },
       { h: 'المنفذ', v: (r) => r.spent_by || '—' }, { h: 'التفاصيل', v: (r) => cut(r.details, 90) }],
     rows: erows, total: `مجموع المصاريف: ${num(d.totalExpenses)} د.م`, empty: 'لا توجد مصاريف خلال هذه الفترة' }) });
 
