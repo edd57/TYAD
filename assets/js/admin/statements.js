@@ -43,7 +43,7 @@ export const generateDonationStatement = generic(async (id) => {
     ${section('تفاصيل التبرع')}
     ${infoTable([['رقم المرجع', `<span dir="ltr" style="font-family:monospace">${ref}</span>`], ['اسم المتبرع', esc(who)], ['نوع التبرع', inKind ? 'تبرع عيني' : 'تبرع مالي'],
       inKind ? ['وصف التبرع', esc(r.item)] : ['المبلغ', `${money(r.amount)} درهم`], inKind ? null : ['المبلغ بالحروف', esc(amountWords(r.amount))],
-      ['طريقة / مصدر التبرع', esc(METHODS[r.method] || r.method || '—')], ['تاريخ ووقت التبرع', esc(when)]])}
+      ['طريقة / مصدر التبرع', esc(METHODS[r.method] || r.method || '—')], r.details ? ['التفاصيل', nl(r.details)] : null, ['تاريخ ووقت التبرع', esc(when)]])}
     <p style="margin-top:20px;font-size:12px;color:#64748b;line-height:1.9">سلمت هذه الوثيقة للمعني بالأمر للإدلاء بها عند الاقتضاء.</p>`;
   const page = pageHtml({ s, title: 'بيان تبرع', ref, dateText: 'حرر بتاريخ: ' + today(), body, sign, pageNo: 1, pages: 1, footNote: `حرر بـ${place(s)} في ${today()}` });
   const { pdfUrl, imgUrl } = await buildAndStore(`docs/donations/${id}/statement`, [page]);

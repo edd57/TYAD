@@ -11,6 +11,8 @@ import { METHODS } from './donations.js';
 
 const num = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const cut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+// Free-text columns (details, notes) are wrapped, so they only need a sanity limit, not a one-line cut.
+const TEXT_MAX = 400;
 const byDate = (f) => (a, b) => (new Date(f(a)) - new Date(f(b))) || 0;
 
 // ---------- cover ----------
@@ -40,9 +42,14 @@ function coverHtml({ s, years, ref }) {
 }
 
 // ---------- tables ----------
-const tableHtml = (cols, rowsHtml) => `<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr>${cols.map((c) => `<th style="background:#123D73;color:#fff;padding:7px 8px;text-align:right;font-weight:800;line-height:1.5;${c.w ? `width:${c.w};` : ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table>`;
-const rowHtml = (cols, r, i) => `<tr style="background:${i % 2 ? '#F1F5F9' : '#fff'}">${cols.map((c) => `<td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top;line-height:1.6;word-break:break-word;font-weight:600;${c.ltr ? 'direction:ltr;text-align:right;' : ''}">${esc(c.v(r) ?? '')}</td>`).join('')}</tr>`;
-const totalHtml = (cols, text) => `<tr><td colspan="${cols.length}" style="padding:9px 10px;background:#E8F0FB;border-right:5px solid #1D63B8;font-weight:900;font-size:13px;color:#123D73;line-height:1.6">${esc(text)}</td></tr>`;
+
+const tableHtml = (cols, rowsHtml) => `<table style="width:100%;border-collapse:collapse;font-size:12px;${cols.every((c) => c.w) ? 'table-layout:fixed;' : ''}"><thead><tr>${cols.map((c) => `<th style="background:#123D73;color:#fff;padding:7px 8px;text-align:right;font-weight:800;line-height:1.5;${c.w ? `width:${c.w};` : ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table>`;
+// app.css sets `td { text-wrap: nowrap }` globally, and the PDF pages live in the same document, so every report
+// cell opts back in to wrapping. `overflow-wrap:break-word` only breaks a word that cannot fit on its own line
+// (dates, numbers and short words are never split), and it is safe for both fixed and auto table layouts.
+const CELL = 'padding:6px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top;line-height:1.6;font-weight:600;white-space:normal;text-wrap:wrap;overflow-wrap:break-word;';
+const rowHtml = (cols, r, i) => `<tr style="background:${i % 2 ? '#F1F5F9' : '#fff'}">${cols.map((c) => `<td style="${CELL}${c.ltr ? 'direction:ltr;text-align:right;' : ''}">${esc(c.v(r) ?? '')}</td>`).join('')}</tr>`;
+const totalHtml = (cols, text) => `<tr><td colspan="${cols.length}" style="white-space:normal;text-wrap:wrap;padding:9px 10px;background:#E8F0FB;border-right:5px solid #1D63B8;font-weight:900;font-size:13px;color:#123D73;line-height:1.6">${esc(text)}</td></tr>`;
 
 /** Height of the body area of a page that has this title (measured on a real, hidden page). */
 function bodyLimit(s, title) {
@@ -83,7 +90,7 @@ function paginateTable(s, { title, intro, cols, rows, total, empty }) {
   const cont = `<div style="font-size:12px;font-weight:800;color:#64748b;margin:6px 0 8px">${esc(title)} — تابع</div>`;
   try {
     if (!rows.length) return [`${intro || ''}<p style="text-align:center;color:#94a3b8;font-weight:800;padding:40px 0;font-size:15px">${esc(empty || 'لا توجد بيانات خلال هذه الفترة')}</p>`];
-    const start = (first) => { probe.innerHTML = (first ? intro || '' : cont) + tableHtml(cols, ''); return probe.querySelector('tbody'); };
+    const start = (first) => { probe.innerHTML = (first ? intro || '' : cont) + tableHtml(cols, ''); const tb = probe.querySelectorAll('tbody'); return tb[tb.length - 1]; };
     let tbody = start(true), onPage = 0;
     rows.forEach((r, i) => {
       tbody.insertAdjacentHTML('beforeend', rowHtml(cols, r, onPage));
@@ -177,8 +184,12 @@ export async function buildFullReport({ snap, years }) {
     title: 'سجل التبرعات',
     intro: infoTable([periodRow, ['عدد التبرعات المسجلة', String(drows.length)], ['التبرعات المالية ', `${num(d.donationsIncome)} درهم`], ['التبرعات العينية المؤكدة', String(d.confirmedInKindCount)], ['قيد الانتظار', String(d.pendingDonCount)]]) + '<div style="height:12px"></div>',
     cols: [
-      { h: 'التاريخ', v: (r) => fmtDate(r.donated_at) }, { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || 'فاعل خير' }, { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي') },
-      { h: 'المبلغ / التبرع', v: (r) => (r.kind === 'in_kind' ? r.item : num(r.amount) + ' د.م') }, { h: 'المصدر', v: (r) => METHODS[r.method] || r.method || '' }, { h: 'الحالة', v: (r) => stD[r.status] || r.status }],
+      { h: 'التاريخ', v: (r) => fmtDate(r.donated_at), w: '13%' },
+      { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || 'فاعل خير', w: '17%' },
+      { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي'), w: '8%' },
+      { h: 'المبلغ / التبرع', v: (r) => (r.kind === 'in_kind' ? r.item : num(r.amount) + ' د.م'), w: '14%' },
+      { h: 'الحالة', v: (r) => stD[r.status] || r.status, w: '10%' },
+      { h: 'التفاصيل', v: (r) => cut(r.details, TEXT_MAX), w: '38%' }],
     rows: drows, total: `مجموع التبرعات المالية : ${num(d.donationsIncome)} د.م`, empty: 'لا توجد تبرعات خلال هذه الفترة' }) });
 
   // 4) expenses
@@ -187,8 +198,8 @@ export async function buildFullReport({ snap, years }) {
     title: 'سجل المصاريف',
     intro: infoTable([periodRow, ['عدد عمليات الصرف', String(erows.length)], ['مجموع المصاريف', `${num(d.totalExpenses)} درهم`]]) + '<div style="height:12px"></div>',
     cols: [
-      { h: 'التاريخ', v: (r) => fmtDate(r.spent_at) }, { h: 'المبلغ (د.م)', v: (r) => num(r.amount) }, { h: 'صُرف في', v: (r) => r.purpose },
-      { h: 'المنفذ', v: (r) => r.spent_by || '—' }, { h: 'التفاصيل', v: (r) => cut(r.details, 90) }],
+      { h: 'التاريخ', v: (r) => fmtDate(r.spent_at), w: '14%' }, { h: 'المبلغ (د.م)', v: (r) => num(r.amount), w: '12%' }, { h: 'صُرف في', v: (r) => r.purpose, w: '22%' },
+      { h: 'المنفذ', v: (r) => r.spent_by || '—', w: '14%' }, { h: 'التفاصيل', v: (r) => cut(r.details, TEXT_MAX), w: '38%' }],
     rows: erows, total: `مجموع المصاريف: ${num(d.totalExpenses)} د.م`, empty: 'لا توجد مصاريف خلال هذه الفترة' }) });
 
   // 5) activities
@@ -197,8 +208,8 @@ export async function buildFullReport({ snap, years }) {
     title: 'سجل الأنشطة',
     intro: infoTable([periodRow, ['عدد الأنشطة المنجزة', String(arows.length)]]) + '<div style="height:12px"></div>',
     cols: [
-      { h: 'التاريخ', v: (a) => fmtDate(a.activity_date || a.created_at), w: '17%' }, { h: 'النشاط', v: (a) => a.title }, { h: 'المكان', v: (a) => a.location || '—' },
-      { h: 'نبذة', v: (a) => cut(a.description || a.details, 120) }],
+      { h: 'التاريخ', v: (a) => fmtDate(a.activity_date || a.created_at), w: '15%' }, { h: 'النشاط', v: (a) => a.title, w: '25%' }, { h: 'المكان', v: (a) => a.location || '—', w: '17%' },
+      { h: 'نبذة', v: (a) => cut(a.description || a.details, TEXT_MAX), w: '43%' }],
     rows: arows, total: `عدد الأنشطة: ${arows.length}`, empty: 'لا توجد أنشطة خلال هذه الفترة' }) });
 
   // 6) closing page: both signatures + stamp
