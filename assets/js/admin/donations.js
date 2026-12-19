@@ -28,7 +28,7 @@ export function mount(el, ctx) {
     return { title: 'سجل التبرعات — ' + yearsLabel(), sheet: 'التبرعات', filename: 'donations-' + getYears().join('-'), rows: L, footer: `مجموع التبرعات المالية  (${yearsLabel()}): ${total} د.م`, columns: [
       { h: 'التاريخ', v: (r) => fmtStamp(r.donated_at) }, { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || '—' },
       { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي') }, { h: 'المبلغ (د.م)', v: (r) => (r.kind === 'money' ? Number(r.amount) : '') }, { h: 'التبرع العيني', v: (r) => r.item || '' },
-      { h: 'المصدر', v: (r) => METHODS[r.method] || r.method || '' }, { h: 'الحالة', v: (r) => ST[r.status][0] }, { h: 'ملاحظة', v: (r) => r.note || '' },
+      { h: 'المصدر', v: (r) => METHODS[r.method] || r.method || '' }, { h: 'الحالة', v: (r) => ST[r.status][0] }, { h: 'التفاصيل', v: (r) => r.details || '' },
       { h: 'اسم العرض للعموم', v: (r) => r.display_name || 'فاعل خير', pdf: false }, { h: 'الهاتف', v: (r) => r.donor_phone || '', pdf: false }, { h: 'المرفق', v: (r) => (r.receipt_url || '').split('?')[0], pdf: false }] }; };
   const run = (btn, fn) => async () => { busy(btn, true, 'جارٍ التحضير...'); try { await fn(spec()); } catch (e) { console.error(e); toast('تعذر التصدير: ' + e.message, 'err'); } finally { busy(btn, false); } };
   q('#xlsx').onclick = run(q('#xlsx'), exportXlsx); q('#pdf').onclick = run(q('#pdf'), exportPdf);
@@ -40,7 +40,7 @@ export function mount(el, ctx) {
     q('#body').innerHTML = visible().map((r) => `<tr data-id="${r.id}">
       <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${fmtDate(r.donated_at)}</td>
       <td class="p-3"><b class="text-tyadDark">${esc(r.donor_name || r.display_name || '—')}</b><p class="text-[11px] text-slate-400">يظهر للعموم: ${esc(r.display_name || 'فاعل خير')}</p>
-        ${r.donor_phone ? `<a class="text-[11px] text-tyadGreen" dir="ltr" target="_blank" href="https://wa.me/${waNum(r.donor_phone)}">${esc(r.donor_phone)}</a>` : ''}${r.note ? `<p class="text-[11px] text-slate-500 max-w-[14rem]"><i class="fa-regular fa-note-sticky"></i> ${esc(r.note)}</p>` : ''}</td>
+        ${r.donor_phone ? `<a class="text-[11px] text-tyadGreen" dir="ltr" target="_blank" href="https://wa.me/${waNum(r.donor_phone)}">${esc(r.donor_phone)}</a>` : ''}</td>
       <td class="p-3">${r.kind === 'in_kind' ? `<span class="bg-indigo-50 text-indigo-600 text-[10px] font-extrabold px-2 py-0.5 rounded-md">عيني</span><p class="font-bold">${esc(r.item)}</p>` : `<b class="text-tyadGreen">${Number(r.amount)} د.م</b>`}</td>
       <td class="p-3 text-xs">${METHODS[r.method] || esc(r.method || '—')}</td><td class="p-3">${attachLink(r.receipt_url)}</td>
       <td class="p-3"><span class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg ${ST[r.status][1]}">${ST[r.status][0]}</span></td>
@@ -75,10 +75,10 @@ export function mount(el, ctx) {
       <div class="grid grid-cols-2 gap-3"><div><label class="lbl">اسم المتبرع</label><input id="dname" class="inp" value="${esc(r.donor_name || '')}"></div><div><label class="lbl">هاتف المتبرع</label><input id="phone" dir="ltr" class="inp text-right" value="${esc(r.donor_phone || '')}"></div></div>
       <div><label class="lbl">كيف يظهر اسمه للعموم؟</label><select id="mode" class="inp"><option value="anon">فاعل خير (مجهول)</option><option value="real">باسمه الحقيقي</option><option value="alias">اسم مستعار</option></select><input id="alias" class="inp mt-2 hidden" placeholder="الاسم المستعار"></div>
       <div class="grid grid-cols-2 gap-3"><div><label class="lbl">المصدر / طريقة التبرع</label><select id="method" class="inp">${Object.entries(METHODS).map(([k, v]) => `<option value="${k}" ${k === r.method ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div><label class="lbl">التاريخ</label><input id="when" type="date" class="inp" value="${toDateInput(r.donated_at)}"></div></div>
-      <div><label class="lbl">مرفق (صورة أو PDF لإثبات التحويل)</label><input id="file" type="file" accept="image/*,application/pdf" class="text-xs w-full">${r.receipt_url ? `<p class="text-xs mt-1">المرفق الحالي: ${attachLink(r.receipt_url)} <span class="text-slate-400">(اختيار ملف جديد يستبدله)</span></p>` : ''}</div>
-      <div><label class="lbl">ملاحظة (داخلية)</label><textarea id="note" rows="2" class="inp">${esc(r.note || '')}</textarea></div>
+      <div><label class="lbl">التاريخ</label><input id="when" type="date" class="inp" value="${toDateInput(r.donated_at)}"></div></div>
+      <div><label class="lbl">التفاصيل</label><textarea id="details" rows="3" class="inp" placeholder="تفاصيل إضافية">${esc(r.details || '')}</textarea></div>
       <div><label class="lbl">الحالة</label><select id="status" class="inp"><option value="confirmed">مؤكد</option><option value="pending">في الانتظار</option><option value="rejected">مرفوض</option></select></div>
+      <div><label class="lbl">مرفق (صورة أو PDF لإثبات التحويل)</label><input id="file" type="file" accept="image/*,application/pdf" class="text-xs w-full">${r.receipt_url ? `<p class="text-xs mt-1">المرفق الحالي: ${attachLink(r.receipt_url)} <span class="text-slate-400">(اختيار ملف جديد يستبدله)</span></p>` : ''}</div>
       <button id="save" class="btn btn-add w-full">حفظ</button></div>`, 'max-w-lg');
     const $$ = (s) => m.querySelector(s);
     $$('#mode').value = mode; $$('#status').value = r.status; $$('#alias').value = mode === 'alias' ? r.display_name : '';
@@ -93,7 +93,7 @@ export function mount(el, ctx) {
       const btn = $$('#save'); busy(btn, true, 'جارٍ الحفظ...');
       try {
         const payload = { kind, amount: kind === 'money' ? amount : null, item: kind === 'in_kind' ? item : null, donor_name: dname || null, donor_phone: $$('#phone').value.trim() || null,
-          display_name: md === 'anon' ? null : md === 'real' ? dname : $$('#alias').value.trim(), method: $$('#method').value, donated_at: fromDateInput($$('#when').value), note: $$('#note').value.trim() || null, status: $$('#status').value };
+          display_name: md === 'anon' ? null : md === 'real' ? dname : $$('#alias').value.trim(), method: $$('#method').value, donated_at: fromDateInput($$('#when').value), details: $$('#details').value.trim() || null, status: $$('#status').value };
         const file = $$('#file').files[0]; if (file) payload.receipt_url = await upload(file, 'receipts');
         Object.assign(payload, { statement_url: null, statement_img_url: null });
         const { data: saved, error } = await (id ? sb.from('donations').update(payload).eq('id', id) : sb.from('donations').insert(payload)).select('id').single();

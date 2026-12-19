@@ -55,7 +55,6 @@ if (dons.data?.length) {
   $('donSection').classList.remove('hidden');
   $('donList').innerHTML = dons.data.map((d) => `
     <div class="py-2.5 flex items-center justify-between gap-3 text-sm">
-      <div class="min-w-0"><b class="text-tyadDark">${esc(d.display_name || 'فاعل خير')}</b>${d.message ? `<p class="text-xs text-slate-500 truncate">${esc(d.message)}</p>` : ''}</div>
-      <div class="text-left shrink-0">${d.kind === 'in_kind' ? `<b class="text-tyadGreen"><i class="fa-solid fa-gift"></i> ${esc(d.item)}</b>` : `<b class="text-tyadGreen">${Number(d.amount)} د.م</b>`}<p class="text-[10px] text-slate-400">${fmtDate(d.donated_at || d.created_at)}</p></div>
+    <div class="min-w-0"><b class="text-tyadDark">${esc(d.display_name || 'فاعل خير')}</b>${d.message ? `<p class="text-xs text-slate-500 truncate">${esc(d.message)}</p>` : ''}${d.details ? `<p class="text-xs text-slate-600 mt-0.5">${esc(d.details)}</p>` : ''}</div>      <div class="text-left shrink-0">${d.kind === 'in_kind' ? `<b class="text-tyadGreen"><i class="fa-solid fa-gift"></i> ${esc(d.item)}</b>` : `<b class="text-tyadGreen">${Number(d.amount)} د.م</b>`}<p class="text-[10px] text-slate-400">${fmtDate(d.donated_at || d.created_at)}</p></div>
     </div>`).join('');
 }
