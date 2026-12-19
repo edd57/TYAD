@@ -81,9 +81,10 @@ export function computeScope(snap, years) {
 
   // everything the association holds today: all income ever received minus all expenses ever paid, whatever the selected years
   const approvedIds = new Set(snap.members.filter((m) => m.status === 'approved').map((m) => m.id));
-  const treasury = sum(paymentList(snap.members, snap.payments).filter((p) => approvedIds.has(p.member_id)), (p) => p.amount)
-    + sum(snap.donations.filter((r) => r.status === 'confirmed' && r.kind === 'money'), (r) => r.amount)
-    - sum(snap.expenses, (r) => r.amount);
+  const allIncome = sum(paymentList(snap.members, snap.payments).filter((p) => approvedIds.has(p.member_id)), (p) => p.amount)
+    + sum(snap.donations.filter((r) => r.status === 'confirmed' && r.kind === 'money'), (r) => r.amount);   // all-time income
+  const allExpenses = sum(snap.expenses, (r) => r.amount);                                                   // all-time expenses
+  const treasury = allIncome - allExpenses;
   const count = (s) => memberRows.filter((r) => r.status === s).length;
   const d = {
     totalMembers: memberRows.length,
@@ -98,6 +99,7 @@ export function computeScope(snap, years) {
     totalExpenses,
     totalIncome: memberIncome + donationsIncome,
     netBalance: memberIncome + donationsIncome - totalExpenses,
+    allIncome, allExpenses,                                 // all-time totals (dashboard hero)
     treasury,                                               // all-time balance
     otherYearsBalance: treasury - (memberIncome + donationsIncome - totalExpenses),   // what sits outside the selected years
     activeNow: activeMembersNow(snap.members),

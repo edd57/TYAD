@@ -22,11 +22,11 @@ export function mount(el) {
 
     <div id="yearBar"></div>
 
-    <div id="dashHero" class="rounded-2xl bg-tyadDark text-white p-5 sm:p-6"></div>
 
-    <div class="grid gap-4 lg:grid-cols-2">
-      <div class="card space-y-4" id="memberPanel"></div>
+    <div class="grid gap-4 lg:grid-cols-3">
+      <div id="dashHero" class="rounded-2xl bg-tyadDark text-white p-5 sm:p-6"></div>
       <div class="card space-y-4" id="financePanel"></div>
+      <div class="card space-y-4" id="memberPanel"></div>
     </div>
 
     <div class="card space-y-3" id="recentActs"></div>
@@ -66,27 +66,14 @@ export function mount(el) {
     // 1) the one number that matters: everything the association holds today, whatever years are selected
     const sign = (v) => (v < 0 ? 'text-red-300' : 'text-white');
     q('#dashHero').innerHTML = `
-      <p class="text-xs font-bold text-blue-200"><i class="fa-solid fa-vault"></i> الرصيد الإجمالي للجمعية (كل السنوات)</p>
+      <p class="text-xs font-bold text-blue-200"><i class="fa-solid fa-vault"></i> الرصيد الصافي للجمعية</p>
       <p class="mt-1 text-3xl sm:text-4xl font-black ${d.treasury < 0 ? 'text-red-300' : 'text-white'}"><span dir="ltr" class="inline-block">${n(d.treasury)}</span> <span class="text-base font-bold text-blue-200">د.م</span></p>
       <div class="mt-4 pt-3 border-t border-white/15 grid grid-cols-2 gap-3 text-xs">
-        <div><p class="text-blue-200 font-bold">مداخيل الفترة المحددة</p><p class="mt-0.5 text-base font-black"><span dir="ltr" class="inline-block">${n(d.totalIncome)}</span> د.م</p></div>
-        <div><p class="text-blue-200 font-bold">مصاريف الفترة المحددة</p><p class="mt-0.5 text-base font-black"><span dir="ltr" class="inline-block">${n(d.totalExpenses)}</span> د.م</p></div>
+        <div><p class="text-blue-200 font-bold">إجمالي المداخيل</p><p class="mt-0.5 text-base font-black"><span dir="ltr" class="inline-block">${n(d.allIncome)}</span> د.م</p></div>
+        <div><p class="text-blue-200 font-bold">إجمالي المصاريف</p><p class="mt-0.5 text-base font-black"><span dir="ltr" class="inline-block">${n(d.allExpenses)}</span> د.م</p></div>
       </div>`;
 
-    // 2) members
-    q('#memberPanel').innerHTML = `
-      <h3 class="font-black text-tyadDark text-sm">المنخرطون</h3>
-      <div class="rounded-xl bg-green-50 px-4 py-3 flex items-center justify-between">
-        <div><p class="text-xs font-bold text-slate-600">منخرطون نشطون حالياً</p><p class="text-[11px] text-slate-400">عضويتهم سارية اليوم</p></div>
-        <p class="text-3xl font-black text-tyadGreen">${d.activeNow}</p>
-      </div>
-      <div class="divide-y divide-slate-100">
-        ${row('إجمالي إنخراطات الفترة المحددة', d.paidCount)}
-        ${row('إنخراط منتهي', d.expiredCount, d.expiredCount ? 'text-red-600' : 'text-tyadDark')}
-        ${row('الأنشطة المسجلة', d.activitiesCount)}
-      </div>`;
-
-    // 3) money of the selected period
+    // 2) money of the selected period
     const finMax = Math.max(d.totalIncome, d.totalExpenses, 1);
     q('#financePanel').innerHTML = `
       <h3 class="font-black text-tyadDark text-sm">مالية الفترة المحددة</h3>
@@ -97,6 +84,19 @@ export function mount(el) {
       </div>
       <div class="divide-y divide-slate-100 border-t border-slate-100">
         ${row('تبرعات عينية مؤكدة', d.confirmedInKindCount)}
+      </div>`;
+
+    // 3) members
+    q('#memberPanel').innerHTML = `
+      <h3 class="font-black text-tyadDark text-sm">المنخرطون</h3>
+      <div class="rounded-xl bg-green-50 px-4 py-3 flex items-center justify-between">
+        <div><p class="text-xs font-bold text-slate-600">منخرطون نشطون حالياً</p><p class="text-[11px] text-slate-400">عضويتهم سارية اليوم</p></div>
+        <p class="text-3xl font-black text-tyadGreen">${d.activeNow}</p>
+      </div>
+      <div class="divide-y divide-slate-100">
+        ${row('إجمالي إنخراطات الفترة المحددة', d.paidCount)}
+        ${row('إنخراط منتهي', d.expiredCount, d.expiredCount ? 'text-red-600' : 'text-tyadDark')}
+        ${row('الأنشطة المسجلة', d.activitiesCount)}
       </div>`;
 
     const recent = sc.activities.slice(0, 5);
