@@ -65,6 +65,8 @@ async function refreshBadges() {
   }
 }
 
+import('./push.js').then((m) => m.mountPush($('pushBtn'), refreshBadges)).catch(console.error);
+
 if (visible.length) {
   refreshBadges();
   const start = visible.find((t) => '#' + t.id === location.hash) || visible[0];

@@ -23,3 +23,10 @@ vercel.json     clean URLs
    `update profiles set role='president', active=true, full_name='اوشفيل عبدالاله' where email='YOUR-EMAIL';`
 5. `assets/js/config.js` already holds your project URL + anon key.
 6. Deploy the whole folder on Vercel or Netlify.
+
+## Staff push notifications (optional)
+1. Generate keys once: `npx web-push generate-vapid-keys`. Put the **public** key in `assets/js/config.js` (`VAPID_PUBLIC_KEY`).
+2. Edge Functions → Secrets: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (e.g. `mailto:you@example.com`) and `PUSH_SECRET` (any long random string).
+3. Edge Functions → deploy a new function named `send-push` with `supabase/functions/send-push/index.ts`.
+4. SQL Editor: run `supabase/13_push.sql`, then `update push_config set secret = 'SAME-VALUE-AS-PUSH_SECRET' where id = 1;`
+5. Deploy the site, open `/admin`, press the bell button on every device that should be notified. On iPhone: add the site to the Home Screen first and open it from the icon.
