@@ -2,7 +2,7 @@ import { sb } from '../supabase.js';
 import { esc, toast, fmtDate, fmtDateTime, upload, normalizePhone, dateOnly, busy } from '../ui.js';
 import { store, loadMembers, loadPayments, pending, code, expiryOf, isExpired } from './store.js';
 import { mountYearBar, getYears, registerYears, yearsLabel } from './years.js';
-import { memberScope, addYear } from './scope.js';
+import { memberScope, addYear, countExpired } from './scope.js';
 import { POSITIONS } from './permissions.js';
 import { modal } from './modal.js';
 import { accountModal } from './account.js';
@@ -71,7 +71,7 @@ export function mount(el, ctx) {
     computeScoped();
     const cnt = (st) => scoped.filter((r) => r.status === st).length, pend = pending();
     const K = [['إجمالي المنخرطين', scoped.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['مؤدون', cnt('paid'), 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
-      ['في انتظار الأداء', cnt('pending'), 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'], ['إنخراط منتهي', scoped.filter((r) => r.expiredNow).length, 'fa-user-xmark', 'text-red-600', 'bg-red-50 text-red-600'],
+      ['في انتظار الأداء', cnt('pending'), 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'], ['إنخراط منتهي', countExpired(scoped), 'fa-user-xmark', 'text-red-600', 'bg-red-50 text-red-600'],
       ['مداخيل الإنخراط', periodIncome + ' د.م', 'fa-coins', 'text-tyadBlue', 'bg-indigo-50 text-indigo-600']];
     q('#kpis').innerHTML = K.map((k) => `<div class="card !p-4 flex items-center justify-between"><div><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[3]} mt-1">${k[1]}</p></div><div class="w-11 h-11 rounded-xl ${k[4]} flex items-center justify-center text-lg"><i class="fa-solid ${k[2]}"></i></div></div>`).join('');
 

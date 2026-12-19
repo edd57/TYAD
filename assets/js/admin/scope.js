@@ -40,7 +40,8 @@ export function memberScope(members, payments, years) {
     else if (isExpired(m) && ys.has(yearOf(expiryOf(m)))) status = 'expired';
     else if (!m.paid && ys.has(yearOf(m.join_date || m.created_at))) status = 'pending';
     else continue;
-    rows.push({ m, status, pay, superseded: false, expiredNow: isExpired(m), amount: inYear.reduce((s, p) => s + Number(p.amount || 0), 0) });
+    const hasActive = !!m.cin && activeCins.has(normCin(m.cin));   // same person re-registered and is active today
+    rows.push({ m, status, pay, superseded: false, expiredNow: isExpired(m), hasActive, amount: inYear.reduce((s, p) => s + Number(p.amount || 0), 0) });
   }
   return rows;
 }
@@ -49,6 +50,13 @@ export function memberScope(members, payments, years) {
 export function activeMembersNow(members) {
   const seen = new Set();
   for (const m of members) if (m.status === 'approved' && isActive(m)) seen.add(normCin(m.cin) || m.id);
+  return seen.size;
+}
+
+/** Expired memberships only for people with no active membership today (one count per person). */
+export function countExpired(rows) {
+  const seen = new Set();
+  for (const r of rows) if (r.expiredNow && !r.hasActive) seen.add(normCin(r.m.cin) || r.m.id);
   return seen.size;
 }
 
@@ -80,7 +88,7 @@ export function computeScope(snap, years) {
   const d = {
     totalMembers: memberRows.length,
     paidCount: count('paid'),
-    expiredCount: memberRows.filter((r) => r.expiredNow).length,
+    expiredCount: countExpired(memberRows),
     unpaidCount: count('pending'),
     pendingReqCount: requests.length,
     memberIncome,

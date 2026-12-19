@@ -69,7 +69,7 @@ export function mount(el) {
       <p class="text-xs font-bold text-blue-200"><i class="fa-solid fa-vault"></i> الرصيد الإجمالي للجمعية (كل السنوات)</p>
       <p class="mt-1 text-3xl sm:text-4xl font-black ${d.treasury < 0 ? 'text-red-300' : 'text-white'}"><span dir="ltr" class="inline-block">${n(d.treasury)}</span> <span class="text-base font-bold text-blue-200">د.م</span></p>
       <div class="mt-4 pt-3 border-t border-white/15 grid grid-cols-2 gap-3 text-xs">
-        <div><p class="text-blue-200 font-bold">صافي الفترة المحددة</p><p class="mt-0.5 text-base font-black ${sign(d.netBalance)}"><span dir="ltr" class="inline-block">${n(d.netBalance)}</span> د.م</p></div>
+        <div><p class="text-blue-200 font-bold">مداخيل الفترة المحددة</p><p class="mt-0.5 text-base font-black"><span dir="ltr" class="inline-block">${n(d.totalIncome)}</span> د.م</p></div>
         <div><p class="text-blue-200 font-bold">مصاريف الفترة المحددة</p><p class="mt-0.5 text-base font-black"><span dir="ltr" class="inline-block">${n(d.totalExpenses)}</span> د.م</p></div>
       </div>`;
 

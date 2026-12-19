@@ -23,6 +23,7 @@ async function qrImg(text, size) {   // plain data-URL <img>, so the capture alw
 
 function cardSheetHtml(m, qrHtml) {
   const d = fmtDate(m.paid_at || new Date());
+  const y = String(m.paid_at || new Date().toISOString()).slice(0, 4);
   return `<div id="cardSheet" class="bg-white" style="width:428px">
     <div class="card-pvc flex flex-col justify-between">
       <div class="tyad-gradient px-4 py-2.5 flex items-center justify-between text-white"><div class="flex items-center gap-2.5"><div data-logo class="w-11 h-11 bg-white p-1 flex items-center justify-center"></div><div><h4 data-assoc-name class="font-black text-sm leading-snug"></h4><p class="text-[10px] text-blue-100 font-bold leading-snug">TASSIRA YOUTH ASSOCIATION FOR DEVELOPMENT</p></div></div><span class="bg-tyadOrange text-[10px] font-black px-2.5 py-1.5 leading-none">بطاقة منخرط</span></div>
@@ -59,7 +60,8 @@ function invoiceHtml(m, qrHtml) {   // 840x594 px = A5 landscape ratio
 }
 
 // ---------- rendering helpers ----------
-const imagesReady = (root) => Promise.all([...root.querySelectorAll('img')].map((i) => (i.complete && i.naturalWidth ? 1 : new Promise((r) => { i.onload = i.onerror = r; }))));
+// wait only for images that actually have a src (empty stamp/signature <img> never fire load/error -> used to hang forever), and never wait more than 8 s for any one image
+const imagesReady = (root) => Promise.all([...root.querySelectorAll('img')].filter((i) => i.getAttribute('src')).map((i) => (i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 8000); }))));
 const nextFrames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 async function snap(el, scale) {
   await loadScript(H2C);
@@ -106,7 +108,8 @@ async function doGenerate(id) {
   } finally { host.remove(); }
 }
 const inflight = new Map();
-export const generateDocs = (id) => { if (!inflight.has(id)) inflight.set(id, doGenerate(id).finally(() => inflight.delete(id))); return inflight.get(id); };
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('انتهت مهلة إنشاء الوثائق، حاول مرة أخرى')), ms))]);
+export const generateDocs = (id) => { if (!inflight.has(id)) inflight.set(id, withTimeout(doGenerate(id), 60000).finally(() => inflight.delete(id))); return inflight.get(id); };
 
 /** Call after a member is marked paid or edited. Never throws; shows progress/errors as toasts. */
 export async function regenerate(id) {
