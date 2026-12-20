@@ -43,7 +43,7 @@ export async function mountPush(btn, onPush) {
   });
 
   let sub = await reg.pushManager.getSubscription();
-  if (sub && Notification.permission === 'granted') { paint(true); save(sub).catch(console.error); }   // keep the row tied to whoever is signed in now
+  if (sub && Notification.permission === 'granted') { paint(true); Promise.resolve(save(sub)).then(({ error }) => { if (error) console.error(error); }).catch(console.error); }   // keep the row tied to whoever is signed in now
 
   btn.onclick = async () => {
     btn.disabled = true;
