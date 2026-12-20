@@ -70,7 +70,7 @@ export function mount(el, ctx) {
   function render() {
     computeScoped();
     const cnt = (st) => scoped.filter((r) => r.status === st).length, pend = pending();
-    const K = [['إجمالي المنخرطين', scoped.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['إنخراط نشيط حالياً', activeMembersNow(store.members), 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
+    const K = [['إجمالي المنخرطين', scoped.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['مؤدون', activeMembersNow(store.members), 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
       ['في انتظار الأداء', cnt('pending'), 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'], ['إنخراط منتهي', countExpired(scoped), 'fa-user-xmark', 'text-red-600', 'bg-red-50 text-red-600'],
       ['مداخيل الإنخراط', periodIncome + ' د.م', 'fa-coins', 'text-tyadBlue', 'bg-indigo-50 text-indigo-600']];
     q('#kpis').innerHTML = K.map((k) => `<div class="card !p-4 flex items-center justify-between"><div><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[3]} mt-1">${k[1]}</p></div><div class="w-11 h-11 rounded-xl ${k[4]} flex items-center justify-center text-lg"><i class="fa-solid ${k[2]}"></i></div></div>`).join('');
@@ -82,7 +82,8 @@ export function mount(el, ctx) {
       q('#pendingList').innerHTML = pend.map((m) => `<div class="card space-y-3 border-orange-200" data-req-id="${m.id}">
         <div class="flex gap-3"><div class="w-14 h-14 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 text-slate-300 text-xl">${m.photo_url ? `<img src="${esc(m.photo_url)}" class="w-full h-full object-cover" alt="">` : '<i class="fa-solid fa-user"></i>'}</div>
           <div class="min-w-0"><p class="font-extrabold text-tyadDark">${esc(m.full_name)}</p><p class="text-xs text-slate-500" dir="ltr">${esc(m.cin)} • ${esc(m.phone)}</p>
-          <p class="text-xs mt-0.5">${m.pay_method === 'bank' ? '<i class="fa-solid fa-building-columns text-tyadBlue"></i> تحويل بنكي' : '<i class="fa-solid fa-money-bill-wave text-tyadGreen"></i> نقداً'} ${m.receipt_url ? `<a href="#" data-zoom="${esc(m.receipt_url)}" class="text-tyadBlue underline mr-2">عرض الوصل</a>` : ''}</p>
+          <p class="text-xs mt-0.5">${m.pay_method === 'member' ? '<i class="fa-solid fa-hand-holding-dollar text-tyadOrange"></i> تحويل إلى عضو' : m.pay_method === 'bank' ? '<i class="fa-solid fa-building-columns text-tyadBlue"></i> تحويل بنكي' : '<i class="fa-solid fa-money-bill-wave text-tyadGreen"></i> نقداً'} ${m.receipt_url ? (/\.pdf($|\?)/i.test(m.receipt_url) ? `<a href="${esc(m.receipt_url)}" target="_blank" rel="noopener" class="text-tyadBlue underline mr-2">عرض الإثبات (PDF)</a>` : `<a href="#" data-zoom="${esc(m.receipt_url)}" class="text-tyadBlue underline mr-2">${m.pay_method === 'member' ? 'عرض إثبات التحويل' : 'عرض الوصل'}</a>`) : ''}</p>
+          ${m.pay_method === 'member' ? `<div class="text-[11px] text-slate-600 bg-orange-50 rounded-lg px-2 py-1.5 mt-1 space-y-0.5"><p><b>المستلم:</b> ${esc(m.transfer_to)}</p><p><b>الطريقة:</b> ${esc(m.transfer_how)} • ${fmtDate(m.transfer_date)}</p>${m.transfer_details ? `<p><b>تفاصيل:</b> ${esc(m.transfer_details)}</p>` : ''}</div>` : ''}
           <p class="text-[10px] text-slate-400">${fmtDateTime(m.created_at)}</p></div></div>
         <div class="flex gap-2">
           <button data-s="approved" data-paid="1" class="btn flex-1 bg-tyadGreen hover:bg-green-700 text-white text-xs">قبول + مؤدى</button>
