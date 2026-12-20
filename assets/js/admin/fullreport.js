@@ -162,10 +162,15 @@ export async function buildFullReport({ snap, years }) {
   const periodRow = [years.length === 1 ? 'السنة' : 'السنوات', esc(label)];
 
   // 2) members
-  const order = { paid: 0, expired: 1, pending: 2 };
-  const mrows = [...sc.memberRows].sort((a, b) => order[a.status] - order[b.status]
-    || (a.status === 'paid' ? byDate((r) => r.pay.paid_at)(a, b) : a.status === 'expired' ? byDate((r) => expiryOf(r.m))(a, b) : byDate((r) => r.m.created_at)(a, b)));
-  const stText = { paid: 'مؤدى', expired: 'منتهية', pending: 'غير مؤدى' };
+  const memberNum = (r) => {
+    const raw = r.m?.member_no ?? code(r.m) ?? '';
+    const match = String(raw).match(/(\d+)$/) || String(raw).match(/\d+/);
+    return match ? Number(match[0]) : Number.POSITIVE_INFINITY;
+  };
+  const mrows = [...sc.memberRows].sort((a, b) =>
+    memberNum(a) - memberNum(b) || String(a.m?.full_name || '').localeCompare(String(b.m?.full_name || ''), 'ar'));
+
+const stText = { paid: 'مؤدى', expired: 'منتهية', pending: 'غير مؤدى' };
   const stOf = (r) => (r.status === 'paid' && r.expiredNow ? 'مؤدى (منتهية حالياً)' : stText[r.status]);
   sections.push({ title: 'لائحة المنخرطين', bodies: paginateTable(s, {
     title: 'لائحة المنخرطين',
