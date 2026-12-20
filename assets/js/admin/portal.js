@@ -235,14 +235,14 @@ function expenses(el) {
 function community(el) {
   el.innerHTML = `<div class="space-y-4"><div id="yearBar"></div>
     <div class="card flex items-center justify-between gap-2"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-camera"></i> الأنشطة والإنجازات</h2></div>
-    <div id="acts" class="grid gap-2 lg:grid-cols-2"></div></div>`;
+    <div id="acts" class="grid grid-cols-1 gap-2 lg:grid-cols-2"></div></div>`;
   const q = (s) => el.querySelector(s);
   const yearBar = mountYearBar(q('#yearBar'), () => data && render());
   function render() {
     const shown = arr('activities').filter((x) => inYears(x.activity_date || x.created_at));
-    q('#acts').innerHTML = shown.map((x) => `<div class="card !p-3 flex items-center gap-3">${x.photo_url ? `<img src="${esc(x.photo_url)}" class="w-14 h-14 rounded-lg object-cover" alt="">` : '<div class="w-14 h-14 rounded-lg bg-slate-100"></div>'}
+    q('#acts').innerHTML = shown.map((x) => `<div class="card !p-3 flex items-center gap-3 min-w-0 overflow-hidden">${x.photo_url ? `<img src="${esc(x.photo_url)}" class="w-14 h-14 rounded-lg object-cover" alt="">` : '<div class="w-14 h-14 rounded-lg bg-slate-100"></div>'}
       <div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">${esc(x.title)}</p><p class="text-[10px] text-slate-400">${fmtDate(x.activity_date || x.created_at)}${x.location ? ' • ' + esc(x.location) : ''} • <i class="fa-regular fa-images"></i> ${x.n_photos || 0}</p>
-        ${x.description ? `<p class="text-xs text-slate-500 mt-0.5 line-clamp-2">${esc(x.description)}</p>` : ''}</div>
+        ${x.description ? `<p class="text-xs text-slate-500 mt-0.5 line-clamp-2 break-words">${esc(x.description)}</p>` : ''}</div>
       ${/^https:/.test(x.report || '') ? `<a class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600" target="_blank" rel="noopener" href="${esc(x.report)}" title="تقرير النشاط (PDF)"><i class="fa-solid fa-file-pdf"></i></a>` : ''}</div>`).join('')
       || '<p class="text-center text-slate-400 py-8 text-sm lg:col-span-2">لا توجد أنشطة خلال هذه الفترة</p>';
   }
