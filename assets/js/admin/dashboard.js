@@ -8,28 +8,32 @@ import { buildFullReport } from './fullreport.js';
 
 export function mount(el) {
   el.innerHTML = `
-  <div class="space-y-5">
-    <div class="card flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="font-black text-tyadDark text-lg"><i class="fa-solid fa-chart-pie text-tyadBlue"></i>ملخص وإحصائيات عامة</h2>
-        <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة</p>
+    <div class="space-y-5">
+      <div class="card flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-black text-tyadDark text-lg"><i class="fa-solid fa-chart-pie text-tyadBlue"></i>ملخص وإحصائيات عامة</h2>
+            <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pt-3 border-t border-slate-100">
+          <div id="yearBar" class="min-w-0 flex-1"></div>
+          <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
+            <button id="dashRefresh" class="btn btn-secondary"><i class="fa-solid fa-rotate"></i> تحديث</button>
+            <button id="genFullPdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> التقرير العام (PDF)</button>
+          </div>
+        </div>
       </div>
-      <div id="yearBar" class="w-full pt-3 border-t border-slate-100"></div>
-      <div class="flex flex-wrap gap-2" style="width: -webkit-fill-available; justify-content: flex-end;">
-        <button id="dashRefresh" class="btn btn-secondary"><i class="fa-solid fa-rotate"></i> تحديث</button>
-        <button id="genFullPdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> التقرير العام (PDF)</button>
+
+      <div class="grid gap-4 lg:grid-cols-3">
+        <div id="dashHero" class="rounded-2xl bg-tyadDark text-white p-5 sm:p-6"></div>
+        <div class="card space-y-4" id="financePanel"></div>
+        <div class="card space-y-4" id="memberPanel"></div>
       </div>
-    </div>
 
-
-    <div class="grid gap-4 lg:grid-cols-3">
-      <div id="dashHero" class="rounded-2xl bg-tyadDark text-white p-5 sm:p-6"></div>
-      <div class="card space-y-4" id="financePanel"></div>
-      <div class="card space-y-4" id="memberPanel"></div>
-    </div>
-
-    <div class="card space-y-3" id="recentActs"></div>
-  </div>`;
+      <div class="card space-y-3" id="recentActs"></div>
+    </div>`;
 
   const q = (s) => el.querySelector(s);
   let snap = null;
