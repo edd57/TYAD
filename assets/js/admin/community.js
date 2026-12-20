@@ -5,9 +5,10 @@ import { showActivityReport, regenActivityReport } from './statements.js';
 import { mountYearBar, inYears, registerYears } from './years.js';
 
 export function mount(el, ctx) {
-  el.innerHTML = `<div class="space-y-4"><div id="yearBar"></div><div class="grid gap-5 lg:grid-cols-2">
+  el.innerHTML = `<div class="space-y-4"><div class="card !p-3"><div id="yearBar"></div></div><div class="grid gap-5 lg:grid-cols-2">
     <div class="space-y-4"><div class="card flex items-center justify-between gap-2"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-camera"></i> الأنشطة والإنجازات</h2>
-      <button id="addAct" class="btn btn-add"><i class="fa-solid fa-plus"></i> نشاط جديد</button></div><div id="acts" class="space-y-2"></div></div>
+      <div class="flex flex-wrap gap-2"><button id="fillRep" class="btn btn-pdf hidden" title="الأنشطة بدون تقرير لا يستطيع المنخرطون تحميل تقريرها"></button>
+      <button id="addAct" class="btn btn-add"><i class="fa-solid fa-plus"></i> نشاط جديد</button></div></div><div id="acts" class="space-y-2"></div></div>
     <div class="space-y-3"><div class="flex items-center justify-between"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-lightbulb text-tyadOrange"></i> صندوق الأفكار</h2><span id="cnt" class="text-xs font-bold text-tyadOrange bg-orange-50 px-2.5 py-1 rounded-lg"></span></div><div id="ideas" class="space-y-2"></div></div></div></div>`;
   const q = (s) => el.querySelector(s);
   let acts = [], ideas = [];
@@ -34,6 +35,10 @@ export function mount(el, ctx) {
       <button data-edit class="px-2 py-1.5 rounded-lg bg-slate-100" title="تعديل"><i class="fa-solid fa-pen"></i></button>
       <button data-del class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600" title="حذف"><i class="fa-solid fa-trash"></i></button></div>`; }).join('')
       || '<p class="text-center text-slate-400 py-8 text-sm">لا توجد أنشطة خلال هذه الفترة</p>';
+
+    const missing = acts.filter((x) => !x.report_url || !x.report_img_url);
+    q('#fillRep').classList.toggle('hidden', !missing.length);
+    q('#fillRep').innerHTML = `<i class="fa-solid fa-file-pdf"></i> إنشاء التقارير الناقصة (${missing.length})`;
 
     const unreadCount = shownIdeas.filter((x) => !x.is_read).length;
     q('#cnt').textContent = `${unreadCount} غير مقروءة / ${shownIdeas.length} الكل`;
@@ -100,5 +105,15 @@ export function mount(el, ctx) {
     };
   }
   q('#addAct').onclick = () => editor();
+  q('#fillRep').onclick = async () => {
+    const todo = acts.filter((x) => !x.report_url || !x.report_img_url), btn = q('#fillRep');
+    if (!todo.length) return;
+    let ok = 0;
+    for (let i = 0; i < todo.length; i++) {
+      busy(btn, true, `جارٍ الإنشاء ${i + 1}/${todo.length}...`);
+      if (await regenActivityReport(todo[i].id)) ok++;
+    }
+    busy(btn, false); toast(`تم إنشاء ${ok} من ${todo.length} تقرير`, ok === todo.length ? 'ok' : 'err'); await show();
+  };
   return { show };
 }

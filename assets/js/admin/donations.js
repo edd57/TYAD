@@ -11,9 +11,9 @@ const donateUrl = () => location.origin + '/donate';
 
 export function mount(el, ctx) {
   el.innerHTML = `<div class="space-y-4">
-    <div id="yearBar"></div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="stats"></div>
     <div class="card flex flex-wrap items-center justify-between gap-2">
+      <div id="yearBar" class="w-full pb-3 border-b border-slate-100"></div>
       <div class="flex flex-wrap gap-2"><input id="s" class="inp !w-48" placeholder="بحث بالاسم / المادة"><select id="f" class="inp !w-auto"><option value="">كل الحالات</option><option value="pending">في الانتظار</option><option value="confirmed">مؤكدة</option><option value="rejected">مرفوضة</option></select></div>
       <div class="flex flex-wrap gap-2"><button id="xlsx" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button><button id="pdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button><button id="share" class="btn btn-secondary"><i class="fa-solid fa-share-nodes"></i> مشاركة رابط التبرعات</button>
         <button id="add" class="btn btn-add"><i class="fa-solid fa-plus"></i> تسجيل تبرع</button></div></div>

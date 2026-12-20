@@ -7,9 +7,8 @@ import { mountYearBar, getYears, inYears, registerYears, yearsLabel } from './ye
 
 export function mount(el) {
   el.innerHTML = `<div class="space-y-4">
-    <div id="yearBar"></div>
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3" id="stats"></div>
-    <div class="card flex flex-wrap items-center justify-between gap-2"><input id="s" class="inp !w-56" placeholder="بحث في سبب الصرف / المنفذ / التفاصيل">
+    <div class="card flex flex-wrap items-center justify-between gap-2"><div id="yearBar" class="w-full pb-3 border-b border-slate-100"></div><input id="s" class="inp !w-56" placeholder="بحث في سبب الصرف / المنفذ / التفاصيل">
       <div class="flex flex-wrap gap-2"><button id="xlsx" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button><button id="pdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button><button id="add" class="btn btn-add"><i class="fa-solid fa-plus"></i> تسجيل مصروف</button></div></div>
     <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">المبلغ</th><th class="p-3">صُرف في</th><th class="p-3">المنفذ</th><th class="p-3">الإثبات</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
   const q = (s) => el.querySelector(s);

@@ -14,7 +14,6 @@ const FIELDS = ['full_name', 'cin', 'phone', 'birth_info', 'title', 'address', '
 export function mount(el, ctx) {
   el.innerHTML = `
   <div class="space-y-5">
-    <div id="yearBar"></div>
     <div id="kpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
     <div id="pendingBox" class="hidden space-y-3">
       <div class="flex items-center justify-between">
@@ -23,7 +22,8 @@ export function mount(el, ctx) {
       <div id="pendingList" class="grid gap-3 md:grid-cols-2"></div>
     </div>
     <div class="card space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div id="yearBar" class="w-full"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
         ${ctx.can('members.edit') ? '<button id="addBtn" class="btn btn-add"><i class="fa-solid fa-plus"></i> إضافة منخرط</button>' : '<span></span>'}
         <div class="flex flex-wrap gap-2">
           <button id="xlsxBtn" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button>
@@ -70,7 +70,7 @@ export function mount(el, ctx) {
   function render() {
     computeScoped();
     const cnt = (st) => scoped.filter((r) => r.status === st).length, pend = pending();
-    const K = [['إجمالي المنخرطين', scoped.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['إنخراط نشيط حالياً', activeMembersNow(store.members), 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
+    const K = [['إجمالي المنخرطين', scoped.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['مؤدون', activeMembersNow(store.members), 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
       ['في انتظار الأداء', cnt('pending'), 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'], ['إنخراط منتهي', countExpired(scoped), 'fa-user-xmark', 'text-red-600', 'bg-red-50 text-red-600'],
       ['مداخيل الإنخراط', periodIncome + ' د.م', 'fa-coins', 'text-tyadBlue', 'bg-indigo-50 text-indigo-600']];
     q('#kpis').innerHTML = K.map((k) => `<div class="card !p-4 flex items-center justify-between"><div><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[3]} mt-1">${k[1]}</p></div><div class="w-11 h-11 rounded-xl ${k[4]} flex items-center justify-center text-lg"><i class="fa-solid ${k[2]}"></i></div></div>`).join('');

@@ -41,8 +41,8 @@ function dashboard(el) {
         <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة — <b id="dashPeriod" class="text-tyadBlue"></b></p>
       </div>
       <div class="flex flex-wrap gap-2"><button id="dashRefresh" class="btn btn-secondary"><i class="fa-solid fa-rotate"></i> تحديث</button></div>
+      <div id="yearBar" class="w-full pt-3 border-t border-slate-100"></div>
     </div>
-    <div id="yearBar"></div>
     <div class="grid gap-4 lg:grid-cols-3">
       <div id="dashHero" class="rounded-2xl bg-tyadDark text-white p-5 sm:p-6"></div>
       <div class="card space-y-4" id="financePanel"></div>
@@ -92,10 +92,10 @@ function dashboard(el) {
 function members(el) {
   el.innerHTML = `
   <div class="space-y-5">
-    <div id="yearBar"></div>
     <div id="kpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
     <div class="card space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2"><span></span>
+      <div id="yearBar" class="w-full"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100"><span></span>
         <div class="flex flex-wrap gap-2">
           <button id="xlsxBtn" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button>
           <button id="pdfBtn" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button>
@@ -172,9 +172,9 @@ function members(el) {
 const METHODS = { cash: 'نقداً', bank: 'تحويل بنكي', wire: 'حوالة (Wafacash / …)', cheque: 'شيك', other: 'أخرى' };
 function donations(el) {
   el.innerHTML = `<div class="space-y-4">
-    <div id="yearBar"></div>
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3" id="stats"></div>
     <div class="card flex flex-wrap items-center justify-between gap-2">
+      <div id="yearBar" class="w-full pb-3 border-b border-slate-100"></div>
       <input id="s" class="inp !w-48" placeholder="بحث بالاسم / المادة">
       <div class="flex flex-wrap gap-2"><button id="xlsx" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button><button id="pdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button></div></div>
     <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">المتبرع</th><th class="p-3">التبرع</th><th class="p-3">المصدر</th><th class="p-3">الحالة</th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
@@ -205,9 +205,8 @@ function donations(el) {
 /* ───────────────────────── expenses ───────────────────────── */
 function expenses(el) {
   el.innerHTML = `<div class="space-y-4">
-    <div id="yearBar"></div>
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3" id="stats"></div>
-    <div class="card flex flex-wrap items-center justify-between gap-2"><input id="s" class="inp !w-56" placeholder="بحث في سبب الصرف / المنفذ">
+    <div class="card flex flex-wrap items-center justify-between gap-2"><div id="yearBar" class="w-full pb-3 border-b border-slate-100"></div><input id="s" class="inp !w-56" placeholder="بحث في سبب الصرف / المنفذ">
       <div class="flex flex-wrap gap-2"><button id="xlsx" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button><button id="pdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button></div></div>
     <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">المبلغ</th><th class="p-3">صُرف في</th><th class="p-3">المنفذ</th><th class="p-3">الإثبات</th><th class="p-3">التقرير</th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
   const q = (s) => el.querySelector(s);
@@ -233,8 +232,8 @@ function expenses(el) {
 
 /* ───────────────────────── activities ───────────────────────── */
 function community(el) {
-  el.innerHTML = `<div class="space-y-4"><div id="yearBar"></div>
-    <div class="card flex items-center justify-between gap-2"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-camera"></i> الأنشطة والإنجازات</h2></div>
+  el.innerHTML = `<div class="space-y-4">
+    <div class="card flex flex-wrap items-center justify-between gap-2"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-camera"></i> الأنشطة والإنجازات</h2><div id="yearBar" class="w-full pt-3 border-t border-slate-100"></div></div>
     <div id="acts" class="grid grid-cols-1 gap-2 lg:grid-cols-2"></div></div>`;
   const q = (s) => el.querySelector(s);
   const yearBar = mountYearBar(q('#yearBar'), () => data && render());
