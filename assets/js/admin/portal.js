@@ -4,7 +4,7 @@
 import { sb } from '../supabase.js';
 import { $, esc, toast, fmtDate, fmtDateTime, fmtStamp, attachLink, busy } from '../ui.js';
 import { mountYearBar, getYears, inYears, registerYears, yearsLabel } from './years.js';
-import { computeScope, memberScope, countExpired, activeMembersNow } from './scope.js';
+import { computeScope, memberScope, countExpired, activeMembersNow, addYear } from './scope.js';
 import { expiryOf } from './store.js';
 import { exportXlsx, exportPdf } from './export.js';
 
@@ -106,7 +106,7 @@ function members(el) {
         <select id="sort" class="inp"><option value="desc">الأحدث أداءً أولاً</option><option value="asc">الأقدم أداءً أولاً</option></select></div></div>
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><div class="overflow-x-auto">
       <table class="w-full text-right text-xs sm:text-sm"><thead class="bg-slate-50 text-slate-600 border-b"><tr>
-        <th class="py-3 px-3">المنخرط</th><th class="py-3 px-3">الصفة</th><th class="py-3 px-3">المبلغ المؤدى</th></tr></thead>
+        <th class="py-3 px-3">المنخرط</th><th class="py-3 px-3">الصفة</th><th class="py-3 px-3">الأداء وتاريخه</th><th class="py-3 px-3">المبلغ المؤدى</th></tr></thead>
       <tbody id="mbody" class="divide-y divide-slate-100"></tbody></table></div>
       <p id="empty" class="hidden py-12 text-center text-slate-400 font-bold">لا توجد نتائج</p></div>
   </div>`;
@@ -122,6 +122,7 @@ function members(el) {
       .filter((r) => (!t || (r.m.full_name || '').toLowerCase().includes(t)) && (!ti || r.m.title === ti))
       .sort((a, b) => rank[a.status] - rank[b.status] || (payDate(a) < payDate(b) ? -1 : payDate(a) > payDate(b) ? 1 : 0) * (a.status === 'pending' ? -1 : dir));
   };
+  const statusText = (r) => (r.expiredNow || r.status === 'expired' ? 'منتهية' : r.status === 'paid' ? 'مؤدى' : 'غير مؤدى');
   const role = (m) => [m.title, m.board_position].filter(Boolean).join(' — ');
 
   function render() {
@@ -134,20 +135,35 @@ function members(el) {
       ['مداخيل الإنخراط', periodIncome + ' د.م', 'fa-coins', 'text-tyadBlue', 'bg-indigo-50 text-indigo-600']];
     q('#kpis').innerHTML = K.map((k) => `<div class="card !p-4 flex items-center justify-between"><div><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[3]} mt-1">${k[1]}</p></div><div class="w-11 h-11 rounded-xl ${k[4]} flex items-center justify-center text-lg"><i class="fa-solid ${k[2]}"></i></div></div>`).join('');
     const L = filtered(); q('#empty').classList.toggle('hidden', !!L.length);
-    q('#mbody').innerHTML = L.map(({ m, amount }) => `<tr class="hover:bg-slate-50">
+    const yearOf = (r) => (r.status === 'paid' ? r.pay.paid_at.slice(0, 4) : r.status === 'expired' ? 'x' : '');
+    const head = (r, i) => {
+      const y = yearOf(r); if (i && yearOf(L[i - 1]) === y) return '';
+      return `<tr class="bg-blue-50"><td colspan="4" class="py-2 px-3 font-black text-tyadDark">${y === 'x' ? 'إنخراط منتهي' : y ? 'عضوية سنة ' + y : 'في انتظار الأداء'} (${L.filter((x) => yearOf(x) === y).length})</td></tr>`;
+    };
+    const statusCell = (r) => {
+      const m = r.m;
+      if (r.status === 'expired') return `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">منتهية</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(expiryOf(m))}</p>`;
+      if (r.status === 'paid' && r.expiredNow) return `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">منتهية</span><p class="text-[10px] text-slate-500 mt-1">دفع: ${fmtDate(r.pay.paid_at)}</p><p class="text-[10px] text-slate-400">انتهت ${fmtDate(expiryOf(m))}</p>`;
+      if (r.status === 'paid') return `<span class="bg-green-100 text-tyadGreen text-[11px] font-extrabold px-2.5 py-1 rounded-lg">مؤدى</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(r.pay.paid_at)}</p><p class="text-[10px] text-slate-400">إلى ${fmtDate((r.pay.paid_at === m.paid_at && m.expires_at) || r.pay.expires_at || addYear(r.pay.paid_at))}</p>`;
+      return '<span class="bg-orange-100 text-tyadOrange text-[11px] font-extrabold px-2.5 py-1 rounded-lg">غير مؤدى</span>';
+    };
+    q('#mbody').innerHTML = L.map((r, i) => { const { m, amount } = r; return `${head(r, i)}<tr class="hover:bg-slate-50">
       <td class="py-2.5 px-3"><div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-full bg-blue-50 border overflow-hidden flex items-center justify-center font-black text-tyadBlue shrink-0">${m.photo_url ? `<img src="${esc(m.photo_url)}" class="w-full h-full object-cover" alt="">` : esc((m.full_name || '?')[0])}</div>
         <p class="font-extrabold text-tyadDark">${esc(m.full_name)}</p></div></td>
       <td class="py-2.5 px-3"><span class="bg-green-100 text-tyadGreen text-[10px] font-extrabold px-2 py-0.5 rounded-md">${esc(m.title)}</span>${m.board_position ? `<p class="text-[11px] font-bold text-tyadBlue mt-0.5"><i class="fa-solid fa-star"></i> ${esc(m.board_position)}</p>` : ''}</td>
-      <td class="py-2.5 px-3 font-black ${amount ? 'text-tyadGreen' : 'text-slate-300'}">${amount ? amount + ' د.م' : '—'}</td></tr>`).join('');
+      <td class="py-2.5 px-3">${statusCell(r)}</td>
+      <td class="py-2.5 px-3 font-black ${amount ? 'text-tyadGreen' : 'text-slate-300'}">${amount ? amount + ' د.م' : '—'}</td></tr>`; }).join('');
   }
   const spec = () => ({
     title: 'لائحة المنخرطين — ' + yearsLabel(), sheet: 'المنخرطون', filename: 'members-' + getYears().join('-'),
     rows: filtered(), footer: `مجموع واجبات الانخراط المؤداة (${yearsLabel()}): ${periodIncome} د.م`,
-    columns: [{ h: 'الاسم', v: (r) => r.m.full_name }, { h: 'الصفة', v: (r) => role(r.m) }, { h: 'الواجب المؤدى (د.م)', v: (r) => r.amount }],
+    columns: [{ h: 'الاسم', v: (r) => r.m.full_name }, { h: 'الصفة', v: (r) => role(r.m) }, { h: 'الأداء', v: (r) => statusText(r) },
+      { h: 'تاريخ الأداء', v: (r) => r.pay?.paid_at || '' }, { h: 'تاريخ الانتهاء', v: (r) => (r.status === 'pending' ? '' : (r.pay && ((r.pay.paid_at === r.m.paid_at && r.m.expires_at) || r.pay.expires_at || addYear(r.pay.paid_at))) || expiryOf(r.m)) },
+      { h: 'الواجب المؤدى (د.م)', v: (r) => r.amount }],
   });
   q('#xlsxBtn').onclick = runExport(q('#xlsxBtn'), exportXlsx, spec);
   q('#pdfBtn').onclick = runExport(q('#pdfBtn'), exportPdf, spec);
-  q('#printBtn').onclick = () => printTable('لائحة المنخرطين — ' + yearsLabel(), ['الاسم', 'الصفة', 'الواجب المؤدى (د.م)'], filtered().map((r) => [r.m.full_name, role(r.m), r.amount]));
+  q('#printBtn').onclick = () => printTable('لائحة المنخرطين — ' + yearsLabel(), ['الاسم', 'الصفة', 'الأداء', 'تاريخ الأداء', 'الواجب المؤدى (د.م)'], filtered().map((r) => [r.m.full_name, role(r.m), statusText(r), r.pay?.paid_at || '', r.amount]));
   ['#q', '#fTitle', '#sort'].forEach((s) => (q(s).oninput = render));
   return { show: async () => { await load(); yearBar.refresh(); render(); } };
 }
