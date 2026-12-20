@@ -2,9 +2,9 @@ import { sb } from '../supabase.js';
 import { esc, toast, fmtDateTime } from '../ui.js';
 
 const ACT = { INSERT: ['إضافة', 'bg-green-100 text-tyadGreen'], UPDATE: ['تعديل', 'bg-blue-100 text-tyadBlue'], DELETE: ['حذف', 'bg-red-100 text-red-600'],
-  CREATE_ACCOUNT: ['إنشاء حساب', 'bg-indigo-100 text-indigo-600'], RESET_PASSWORD: ['تغيير كلمة مرور', 'bg-amber-100 text-amber-700'], DELETE_ACCOUNT: ['حذف حساب', 'bg-red-100 text-red-600'] };
+  CREATE_ACCOUNT: ['إنشاء حساب', 'bg-indigo-100 text-indigo-600'], MEMBER_CREATE: ['إنشاء حساب', 'bg-indigo-100 text-indigo-600'], RESET_PASSWORD: ['تغيير كلمة مرور', 'bg-amber-100 text-amber-700'], MEMBER_RESET: ['تغيير كلمة مرور', 'bg-amber-100 text-amber-700'], DELETE_ACCOUNT: ['حذف حساب', 'bg-red-100 text-red-600'] };
 const ENT = { members: 'منخرط', donations: 'تبرع', ideas: 'فكرة', activities: 'نشاط', settings: 'الإعدادات', profiles: 'حساب', expenses: 'مصروف' };
-const KEY = { status: 'الحالة', paid: 'الأداء', full_name: 'الاسم', cin: 'CIN', phone: 'الهاتف', title: 'الصفة', board_position: 'المنصب', fee: 'الواجب', role: 'الدور', permissions: 'الصلاحيات', active: 'التفعيل', amount: 'المبلغ', show_donations: 'إظهار التبرعات', donations_enabled: 'تفعيل التبرعات', rib_enabled: 'RIB', name: 'الاسم', kind: 'النوع', item: 'التبرع العيني', donor_name: 'المتبرع', method: 'المصدر', purpose: 'سبب الصرف', note: 'ملاحظة', details: 'التفاصيل', spent_by: 'المنفذ', paid_at: 'تاريخ الأداء', donated_at: 'تاريخ التبرع', spent_at: 'تاريخ الصرف' };
+const KEY = { status: 'الحالة', paid: 'الأداء', full_name: 'الاسم', cin: 'CIN', phone: 'الهاتف', title: 'الصفة', board_position: 'المنصب', fee: 'الواجب', role: 'الدور', permissions: 'الصلاحيات', active: 'التفعيل', amount: 'المبلغ', show_donations: 'إظهار التبرعات', donations_enabled: 'تفعيل التبرعات', rib_enabled: 'RIB', name: 'الاسم', kind: 'النوع', item: 'التبرع العيني', donor_name: 'المتبرع', method: 'المصدر', purpose: 'سبب الصرف', note: 'ملاحظة', details: 'التفاصيل', spent_by: 'المنفذ', paid_at: 'تاريخ الأداء', donated_at: 'تاريخ التبرع', spent_at: 'تاريخ الصرف' ,  };
 const val = (v) => (v === null || v === undefined ? '∅' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 
 function details(a, ch) {
