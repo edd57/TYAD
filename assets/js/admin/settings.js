@@ -24,7 +24,7 @@ export function mount(el) {
       <div><label class="lbl">RIB (24 رقماً)</label><input data-k="rib" dir="ltr" class="inp text-right"></div>
       <button id="save" class="btn w-full bg-tyadBlue text-white"><i class="fa-solid fa-floppy-disk"></i> حفظ كل الإعدادات</button></div>
     <div class="card space-y-3"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-user-lock"></i> ما يمكن للمنخرطين رؤيته</h2>
-      ${Object.entries({ members: 'لائحة المنخرطين', activities: 'الأنشطة', donations: 'التبرعات', expenses: 'المصاريف', reports: 'تقارير الأنشطة والمصاريف', history: 'سجل العمليات' }).map(([k, l]) => `<label class="flex items-center gap-2 text-sm font-bold"><input type="checkbox" data-m="${k}"> ${l}</label>`).join('')}
+      ${Object.entries({ dashboard: 'الإحصائيات العامة', members: 'لائحة المنخرطين', activities: 'الأنشطة', donations: 'التبرعات', expenses: 'المصاريف', reports: 'تقارير الأنشطة والمصاريف', history: 'سجل العمليات' }).map(([k, l]) => `<label class="flex items-center gap-2 text-sm font-bold"><input type="checkbox" data-m="${k}"> ${l}</label>`).join('')}
       <button id="saveAccess" class="btn w-full bg-tyadBlue text-white">حفظ صلاحيات المنخرطين</button></div>
     <div class="card space-y-3"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-palette"></i> الشعار والختم والتوقيع</h2>
       <div><label class="lbl">الشعار</label><input id="logo" type="file" accept="image/*" class="text-xs"> <button data-clear="logo" class="text-xs text-tyadBlue underline">الشعار الافتراضي</button></div>

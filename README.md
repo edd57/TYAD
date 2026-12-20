@@ -16,7 +16,7 @@ vercel.json     clean URLs
 ```
 
 ## Setup (once)
-1. **SQL Editor**: run `supabase/01_base.sql` (skip if already run), then `02_v3_upgrade.sql`, `03_donations_expenses.sql`, `04_docs_dates_phones.sql`, `05_numbers_reports.sql`, `06_ideas_read.sql` (adds `is_read` column for ideas), then `07_member_accounts.sql`, `08_renewals.sql`, `09_year_reports.sql` (adds the president's signature used in the general report), `10_date_only.sql`, and `11_member_expiry.sql` (adds `members.expires_at`, autofilled as paid date + 1 year).
+1. **SQL Editor**: run `supabase/01_base.sql` (skip if already run), then `02_v3_upgrade.sql`, `03_donations_expenses.sql`, `04_docs_dates_phones.sql`, `05_numbers_reports.sql`, `06_ideas_read.sql` (adds `is_read` column for ideas), then `07_member_accounts.sql`, `08_renewals.sql`, `09_year_reports.sql` (adds the president's signature used in the general report), `10_date_only.sql`, and `11_member_expiry.sql` (adds `members.expires_at`, autofilled as paid date + 1 year). Then run `14_member_portal_v2.sql` (member accounts get a read-only copy of the admin panel; adds the "الإحصائيات العامة" switch under Settings → what members can see).
 2. **Disable public sign-ups** (important): Authentication → Sign In / Providers → turn OFF "Allow new users to sign up".
 3. **Edge Function**: Edge Functions → Deploy a new function → name `manage-users` → paste `supabase/functions/manage-users/index.ts` → Deploy.
 4. Make yourself president (SQL):
