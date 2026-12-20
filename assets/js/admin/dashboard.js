@@ -12,13 +12,13 @@ export function mount(el) {
     <div class="card flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="font-black text-tyadDark text-lg"><i class="fa-solid fa-chart-pie text-tyadBlue"></i>ملخص وإحصائيات عامة</h2>
-        <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة — <b id="dashPeriod" class="text-tyadBlue"></b></p>
+        <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة</p>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div id="yearBar" class="w-full pt-3 border-t border-slate-100"></div>
+      <div class="flex flex-wrap gap-2" style="width: -webkit-fill-available; justify-content: flex-end;">
         <button id="dashRefresh" class="btn btn-secondary"><i class="fa-solid fa-rotate"></i> تحديث</button>
         <button id="genFullPdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> التقرير العام (PDF)</button>
       </div>
-      <div id="yearBar" class="w-full pt-3 border-t border-slate-100"></div>
     </div>
 
 
@@ -60,7 +60,7 @@ export function mount(el) {
 
   function render() {
     const sc = scope(), d = sc.d;
-    q('#dashPeriod').textContent = yearsLabel();
+    // q('#dashPeriod').textContent = yearsLabel();
 
     // 1) the one number that matters: everything the association holds today, whatever years are selected
     const sign = (v) => (v < 0 ? 'text-red-300' : 'text-white');

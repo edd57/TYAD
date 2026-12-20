@@ -47,9 +47,9 @@ export function yearsLabel(arr = sel()) {
  * Returns { refresh } — call it after registering years from freshly loaded data.
  */
 export function mountYearBar(host, onChange) {
-  host.innerHTML = `<div class="flex items-center gap-2">
+  host.innerHTML = `<div class="flex-column items-center gap-2" style="max-width:400px;>
     <span class="text-xs font-black text-tyadDark whitespace-nowrap shrink-0"><i class="fa-regular fa-calendar-days text-tyadBlue"></i> الفترة المعروضة:</span>
-    <div class="relative flex-1 min-w-0">
+    <div class="relative flex-1 min-w-0 mt-2">
       <div data-field tabindex="0" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-2 py-1.5 cursor-pointer hover:border-tyadBlue focus:outline-none focus:border-tyadBlue">
         <div data-tags class="flex flex-wrap gap-1.5 flex-1 min-w-0"></div><i class="fa-solid fa-chevron-down text-xs text-slate-400 shrink-0"></i></div>
       <div data-menu role="listbox" aria-multiselectable="true" class="hidden absolute z-30 inset-x-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg p-2 max-h-72 overflow-auto"></div>
