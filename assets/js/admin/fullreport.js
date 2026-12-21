@@ -132,7 +132,7 @@ export async function buildFullReport({ snap, years }) {
   const blocks = [
     `${section('الفترة المشمولة بالتقرير')}${infoTable([[years.length === 1 ? 'السنة' : 'السنوات', `<b style="direction:ltr;display:inline-block">${esc(label)}</b>`]])}
      ${section('إحصائيات المنخرطين')}${infoTable([
-      ['إجمالي المنخرطين المعتمدين في الفترة', String(d.totalMembers)],
+      ['إجمالي الإنخراطات المعتمدين في الفترة', String(d.totalMembers)],
       ['المنخرطون المؤدون', `${d.paidCount} (${paidPct}%)`],
       ['المنخرطون المنتهية عضويتهم (حالياً)', String(d.expiredCount)],
       ['المنخرطون في انتظار الأداء', String(d.unpaidCount)],

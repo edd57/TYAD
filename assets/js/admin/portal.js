@@ -38,9 +38,8 @@ function dashboard(el) {
     <div class="card flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="font-black text-tyadDark text-lg"><i class="fa-solid fa-chart-pie text-tyadBlue"></i>ملخص وإحصائيات عامة</h2>
-        <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة — <b id="dashPeriod" class="text-tyadBlue"></b></p>
+        <p class="text-xs text-slate-500">نظرة شاملة على المنخرطين، المداخيل، المصاريف، والأنشطة</p>
       </div>
-      <div class="flex flex-wrap gap-2"><button id="dashRefresh" class="btn btn-secondary"><i class="fa-solid fa-rotate"></i> تحديث</button></div>
       <div id="yearBar" class="w-full pt-3 border-t border-slate-100"></div>
     </div>
     <div class="grid gap-4 lg:grid-cols-3">
@@ -59,7 +58,6 @@ function dashboard(el) {
   function render() {
     const snap = { members: arr('members'), payments: arr('payments'), donations: arr('donations'), expenses: arr('expenses'), activities: arr('activities'), ideas: [] };
     const sc = computeScope(snap, getYears()), d = sc.d;
-    q('#dashPeriod').textContent = yearsLabel();
     q('#dashHero').innerHTML = `
       <p class="text-xs font-bold text-blue-200"><i class="fa-solid fa-vault"></i> الرصيد الصافي للجمعية</p>
       <p class="mt-1 text-3xl sm:text-4xl font-black ${d.treasury < 0 ? 'text-red-300' : 'text-white'}"><span dir="ltr" class="inline-block">${n(d.treasury)}</span> <span class="text-base font-bold text-blue-200">د.م</span></p>
@@ -84,7 +82,6 @@ function dashboard(el) {
       ${recent.length ? `<div class="divide-y">${recent.map((a) => `<div class="py-2 flex items-center justify-between gap-2 text-xs"><span class="font-bold text-tyadDark truncate">${esc(a.title)}</span><span class="text-slate-400 shrink-0">${fmtDate(a.activity_date || a.created_at)}</span></div>`).join('')}</div>` : '<p class="text-xs text-slate-400">لا توجد أنشطة مسجلة خلال هذه الفترة.</p>'}`;
   }
   const show = async () => { await load(); yearBar.refresh(); render(); };
-  q('#dashRefresh').onclick = async () => { const b = q('#dashRefresh'); busy(b, true, 'جارٍ التحديث...'); try { await show(); toast('تم تحديث الإحصائيات'); } catch (e) { toast(e.message, 'err'); } finally { busy(b, false); } };
   return { show };
 }
 
@@ -105,8 +102,10 @@ function members(el) {
         <select id="fTitle" class="inp"><option value="">كل الصفات</option><option>منخرط</option><option>عضو</option><option>عضو شرفي</option></select>
         <select id="sort" class="inp"><option value="desc">الأحدث أداءً أولاً</option><option value="asc">الأقدم أداءً أولاً</option></select></div></div>
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><div class="overflow-x-auto">
-      <table class="w-full text-right text-xs sm:text-sm"><thead class="bg-slate-50 text-slate-600 border-b"><tr>
-        <th class="py-3 px-3">المنخرط</th><th class="py-3 px-3">الصفة</th><th class="py-3 px-3">الأداء وتاريخه</th><th class="py-3 px-3">المبلغ المؤدى</th></tr></thead>
+      <table class="w-full text-right text-xs sm:text-sm">
+      <thead class="bg-slate-50 text-slate-600 border-b">
+      <tr>
+        <th class="py-3 px-3">المنخرط</th><th class="py-3 px-3">الأداء وتاريخه</th><th class="py-3 px-3">المبلغ المؤدى</th></tr></thead>
       <tbody id="mbody" class="divide-y divide-slate-100"></tbody></table></div>
       <p id="empty" class="hidden py-12 text-center text-slate-400 font-bold">لا توجد نتائج</p></div>
   </div>`;
@@ -130,8 +129,8 @@ function members(el) {
     scoped = all.filter((r) => !r.superseded);
     periodIncome = all.reduce((s, r) => s + r.amount, 0);
     const cnt = (st) => scoped.filter((r) => r.status === st).length;
-    const K = [['إجمالي المنخرطين', scoped.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['إنخراط نشيط حالياً', activeMembersNow(arr('members')), 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
-      ['في انتظار الأداء', cnt('pending'), 'fa-hourglass-half', 'text-tyadOrange', 'bg-orange-50 text-tyadOrange'], ['إنخراط منتهي', countExpired(scoped), 'fa-user-xmark', 'text-red-600', 'bg-red-50 text-red-600'],
+    const K = [['إجمالي الإنخراطات', scoped.length, 'fa-users', 'text-tyadDark', 'bg-blue-50 text-tyadBlue'], ['إنخراط نشيط', activeMembersNow(arr('members')), 'fa-circle-check', 'text-tyadGreen', 'bg-green-50 text-tyadGreen'],
+    ['إنخراط منتهي', countExpired(scoped), 'fa-user-xmark', 'text-red-600', 'bg-red-50 text-red-600'],
       ['مداخيل الإنخراط', periodIncome + ' د.م', 'fa-coins', 'text-tyadBlue', 'bg-indigo-50 text-indigo-600']];
     q('#kpis').innerHTML = K.map((k) => `<div class="card !p-4 flex items-center justify-between"><div><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[3]} mt-1">${k[1]}</p></div><div class="w-11 h-11 rounded-xl ${k[4]} flex items-center justify-center text-lg"><i class="fa-solid ${k[2]}"></i></div></div>`).join('');
     const L = filtered(); q('#empty').classList.toggle('hidden', !!L.length);
@@ -142,15 +141,14 @@ function members(el) {
     };
     const statusCell = (r) => {
       const m = r.m;
-      if (r.status === 'expired') return `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">منتهية</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(expiryOf(m))}</p>`;
-      if (r.status === 'paid' && r.expiredNow) return `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">منتهية</span><p class="text-[10px] text-slate-500 mt-1">دفع: ${fmtDate(r.pay.paid_at)}</p><p class="text-[10px] text-slate-400">انتهت ${fmtDate(expiryOf(m))}</p>`;
-      if (r.status === 'paid') return `<span class="bg-green-100 text-tyadGreen text-[11px] font-extrabold px-2.5 py-1 rounded-lg">مؤدى</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(r.pay.paid_at)}</p><p class="text-[10px] text-slate-400">إلى ${fmtDate((r.pay.paid_at === m.paid_at && m.expires_at) || r.pay.expires_at || addYear(r.pay.paid_at))}</p>`;
+      if (r.status === 'expired') return `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">منخرط سابق</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(expiryOf(m))}</p>`;
+      if (r.status === 'paid' && r.expiredNow) return `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">منخرط سابق</span><p class="text-[10px] text-slate-500 mt-1">دفع: ${fmtDate(r.pay.paid_at)}</p><p class="text-[10px] text-slate-400">انتهت ${fmtDate(expiryOf(m))}</p>`;
+      if (r.status === 'paid') return `<span class="bg-green-100 text-tyadGreen text-[11px] font-extrabold px-2.5 py-1 rounded-lg">منخرط</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(r.pay.paid_at)}</p><p class="text-[10px] text-slate-400">إلى ${fmtDate((r.pay.paid_at === m.paid_at && m.expires_at) || r.pay.expires_at || addYear(r.pay.paid_at))}</p>`;
       return '<span class="bg-orange-100 text-tyadOrange text-[11px] font-extrabold px-2.5 py-1 rounded-lg">غير مؤدى</span>';
     };
     q('#mbody').innerHTML = L.map((r, i) => { const { m, amount } = r; return `${head(r, i)}<tr class="hover:bg-slate-50">
       <td class="py-2.5 px-3"><div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-full bg-blue-50 border overflow-hidden flex items-center justify-center font-black text-tyadBlue shrink-0">${m.photo_url ? `<img src="${esc(m.photo_url)}" class="w-full h-full object-cover" alt="">` : esc((m.full_name || '?')[0])}</div>
-        <p class="font-extrabold text-tyadDark">${esc(m.full_name)}</p></div></td>
-      <td class="py-2.5 px-3"><span class="bg-green-100 text-tyadGreen text-[10px] font-extrabold px-2 py-0.5 rounded-md">${esc(m.title)}</span>${m.board_position ? `<p class="text-[11px] font-bold text-tyadBlue mt-0.5"><i class="fa-solid fa-star"></i> ${esc(m.board_position)}</p>` : ''}</td>
+        <p class="font-extrabold text-tyadDark">${esc(m.full_name)}</p></div>${m.board_position ? `<p class="text-[11px] font-bold text-tyadBlue mt-0.5 mr-10"><i class="fa-solid fa-star"></i> ${esc(m.board_position)}</p>` : ''}</td>
       <td class="py-2.5 px-3">${statusCell(r)}</td>
       <td class="py-2.5 px-3 font-black ${amount ? 'text-tyadGreen' : 'text-slate-300'}">${amount ? amount + ' د.م' : '—'}</td></tr>`; }).join('');
   }
