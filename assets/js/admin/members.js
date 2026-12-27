@@ -29,8 +29,8 @@ export function mount(el, ctx) {
     <div class="card space-y-3">
       <div id="yearBar" class="w-full"></div>
       <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <div class="flex flex-wrap gap-1.5">
         ${ctx.can('members.edit') ? '<button id="addBtn" class="btn btn-add"><i class="fa-solid fa-plus"></i> إضافة منخرط</button>' : '<span></span>'}
-        <div class="flex flex-wrap gap-2">
           <button id="xlsxBtn" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button>
           <button id="pdfBtn" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button>
           <button id="printBtn" class="btn btn-print"><i class="fa-solid fa-print"></i> طباعة</button>
@@ -38,9 +38,11 @@ export function mount(el, ctx) {
       </div>
       <div class="grid sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
         <input id="q" class="inp sm:col-span-2" placeholder="بحث بالاسم، البطاقة الوطنية، الهاتف...">
-        <select id="fPaid" class="inp"><option value="">كل الحالات</option><option value="1">مؤدى</option><option value="0">غير مؤدى أو منتهي</option><option value="p">في انتظار الأداء</option><option value="x">إنخراط منتهي</option></select>
-        <select id="sort" class="inp"><option value="desc">الأحدث أداءً أولاً</option><option value="asc">الأقدم أداءً أولاً</option></select>
-        <select id="fTitle" class="inp sm:col-span-2"><option value="">كل الصفات</option><option>منخرط</option><option>عضو</option><option>عضو شرفي</option></select></div></div>
+        <div class="flex gap-1.5">
+          <select id="fPaid" class="inp"><option value="">كل الحالات</option><option value="1">مؤدى</option><option value="0">غير مؤدى أو منتهي</option><option value="p">في انتظار الأداء</option><option value="x">إنخراط منتهي</option></select>
+          <select id="sort" class="inp"><option value="desc">الأحدث أداءً أولاً</option><option value="asc">الأقدم أداءً أولاً</option></select>
+          <select id="fTitle" class="inp sm:col-span-2"><option value="">كل الصفات</option><option>منخرط</option><option>عضو</option><option>عضو شرفي</option></select></div></div>
+        </div>
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><div class="overflow-x-auto">
       <table class="w-full text-right text-xs sm:text-sm"><thead class="bg-slate-50 text-slate-600 border-b"><tr>
         <th class="py-3 px-3">المنخرط</th><th class="py-3 px-3 md:table-cell">الصفة</th><th class="py-3 px-3">الأداء وتاريخه</th><th class="py-3 px-2 w-10"><span class="sr-only">إجراءات</span></th></tr></thead>

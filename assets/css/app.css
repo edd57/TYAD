@@ -143,6 +143,7 @@ canvas#sigCanvas {
 .btn-add {
     background: #1D63B8;
     color: #fff;
+    font-size: .78rem;
 }
 .btn-add:hover { background: #123D73; }
 
