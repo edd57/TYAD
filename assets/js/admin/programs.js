@@ -2,6 +2,7 @@ import { sb } from '../supabase.js';
 import { esc, toast, fmtDate, upload, busy, loadSettings, loadScript, normalizePhone, toDateInput } from '../ui.js';
 import { exportXlsx, exportPdf } from './export.js';
 import { modal } from './modal.js';
+import { offerArchive } from './archive-save.js';
 
 const GRADES = ['الأولى إعدادي', 'الثانية إعدادي', 'الثالثة إعدادي', 'الجذع المشترك', 'الأولى باكالوريا', 'الثانية باكالوريا'];
 const opts = (list, sel) => list.map((v) => `<option ${v === sel ? 'selected' : ''}>${v}</option>`).join('');
@@ -43,12 +44,12 @@ export function mount(el) {
   }
   const td = (cells, id) => `<tr data-id="${id}">${cells.map((c) => `<td class="p-3">${c}</td>`).join('')}</tr>`;
   const row = {
-    loans: (l) => td([l.receipt_no, `<b>${esc(l.students.full_name)}</b><div class="text-xs text-slate-500">${esc(l.students.massar_id)}</div>`, esc(titles(l)), fmtDate(l.loaned_at), fmtDate(l.due_at),
+    loans: (l) => td([l.receipt_no, `<b>${esc(l.students.full_name)}</b><div class="text-xs text-slate-500">${esc(l.students.massar_id || '')}</div>`, esc(titles(l)), fmtDate(l.loaned_at), fmtDate(l.due_at),
       `<b class="${late(l) ? 'text-red-600' : out(l) ? 'text-tyadOrange' : 'text-green-600'}">${status(l)}${out(l) ? ` (${out(l)})` : ''}</b>${total(l) && !l.paid ? '<div class="text-xs text-red-600">الواجب غير مؤدى</div>' : ''}`,
       `${act('return', 'fa-rotate-left', 'تسجيل الإرجاع')} ${act('receipt', 'fa-file-pdf', 'وصل الاستلام', 'bg-red-50 text-red-600')} ${act('del', 'fa-trash', 'حذف', 'bg-red-50 text-red-600')}`], l.id),
     books: (b) => td([b.cover_url ? `<img src="${esc(b.cover_url)}" alt="" class="w-10 h-14 object-cover rounded">` : '—', esc(b.title), esc(b.subject), esc(b.grade), `<b>${b.available}</b> / ${b.copies}`, b.fee ? b.fee + ' د.م' : 'مجاناً',
       `${act('edit', 'fa-pen', 'تعديل')} ${act('del', 'fa-trash', 'حذف', 'bg-red-50 text-red-600')}`], b.id),
-    students: (s) => td([esc(s.full_name), esc(s.massar_id), esc(s.grade), esc(s.school || '—'), esc(s.phone || '—'), held(s.id), `${act('edit', 'fa-pen', 'تعديل')} ${act('del', 'fa-trash', 'حذف', 'bg-red-50 text-red-600')}`], s.id),
+    students: (s) => td([esc(s.full_name), esc(s.massar_id || '—'), esc(s.grade), esc(s.school || '—'), esc(s.phone || '—'), held(s.id), `${act('edit', 'fa-pen', 'تعديل')} ${act('del', 'fa-trash', 'حذف', 'bg-red-50 text-red-600')}`], s.id),
   };
 
   function render() {
@@ -100,12 +101,12 @@ export function mount(el) {
 
   function studentForm(id) {
     const s = students.find((x) => x.id === id) || {};
-    const F = [['full_name', 'الاسم الكامل *'], ['massar_id', 'رقم مسار *'], ['birth_date', 'تاريخ الازدياد', 'date'], ['school', 'المؤسسة'], ['phone', 'الهاتف', 'tel'], ['email', 'البريد الإلكتروني', 'email'], ['address', 'العنوان'], ['pickup_point', 'نقطة الركوب']];
+    const F = [['full_name', 'الاسم الكامل *'], ['massar_id', 'رقم مسار (اختياري)'], ['birth_date', 'تاريخ الازدياد', 'date'], ['school', 'المؤسسة'], ['phone', 'الهاتف', 'tel'], ['email', 'البريد الإلكتروني', 'email'], ['address', 'العنوان'], ['pickup_point', 'نقطة الركوب']];
     const { $, close } = form(id ? 'تعديل تلميذ' : 'إضافة تلميذ', F.map(([k, l, t]) => field(k, l, s[k], t)).join('') + `<div><label class="lbl">المستوى</label><select id="grade" class="inp">${opts(GRADES, s.grade)}</select></div>`);
     $('#save').onclick = () => {
       const d = Object.fromEntries(F.map(([k]) => [k, $('#' + k).value.trim() || null]));
-      d.grade = $('#grade').value; d.massar_id = d.massar_id?.toUpperCase(); d.phone = d.phone && normalizePhone(d.phone);
-      if (!d.full_name || !d.massar_id) return toast('أدخل الاسم ورقم مسار', 'err');
+      d.grade = $('#grade').value; d.massar_id = d.massar_id?.toUpperCase() || null; d.phone = d.phone && normalizePhone(d.phone);
+      if (!d.full_name) return toast('أدخل الاسم الكامل', 'err');
       save($('#save'), close, () => write('students', id, d));
     };
   }
@@ -113,10 +114,17 @@ export function mount(el) {
   function loanForm() {
     if (!students.length || !books.some((b) => b.available > 0)) return toast('أضف تلميذاً وكتاباً متوفراً أولاً', 'err');
     const y = schoolYear();
-    const { $, el: m, close } = form('تسجيل إعارة', `<div><label class="lbl">التلميذ *</label><input id="who" list="stu" class="inp" placeholder="اكتب الاسم أو رقم مسار"><datalist id="stu">${students.map((s) => `<option value="${esc(s.massar_id)}">${esc(s.full_name)}</option>`).join('')}</datalist><p id="info" class="text-xs font-bold mt-1"></p></div>
+    const labels = new Map();
+    students.forEach((s) => {
+      const base = [s.full_name, s.massar_id || s.grade].join(' — ');
+      let label = base;
+      for (let n = 2; labels.has(label); n++) label = `${base} (${n}${s.phone ? '، ' + s.phone : ''})`;
+      labels.set(label, s);
+    });
+    const { $, el: m, close } = form('تسجيل إعارة', `<div><label class="lbl">التلميذ *</label><input id="who" list="stu" class="inp" placeholder="اكتب الاسم أو رقم مسار"><datalist id="stu">${[...labels.keys()].map((v) => `<option value="${esc(v)}"></option>`).join('')}</datalist><p id="info" class="text-xs font-bold mt-1"></p></div>
       <label class="text-xs font-bold flex gap-2"><input type="checkbox" id="allG"> عرض كتب كل المستويات</label><div id="list" class="max-h-52 overflow-y-auto border rounded-xl divide-y"></div>`
       + field('loaned', 'تاريخ الإعارة', today(), 'date') + field('due', 'أجل الإرجاع', `${y.slice(5)}-06-30`, 'date') + field('note', 'ملاحظة') + '<label class="text-xs font-bold flex gap-2"><input type="checkbox" id="paid"> تم أداء واجب الكراء</label>');
-    const picked = {}, student = () => students.find((s) => s.massar_id === $('#who').value.trim().toUpperCase());
+    const picked = {}, student = () => { const v = $('#who').value.trim(); return labels.get(v) || students.find((s) => s.massar_id && s.massar_id === v.toUpperCase()); };
     const list = () => {
       const s = student();
       $('#info').textContent = s ? `${s.full_name} · ${s.grade} · بحوزته ${held(s.id)} كتاب` : '';
@@ -156,12 +164,12 @@ export function mount(el) {
     const s = await loadSettings(), st = l.students;
     await Promise.all([loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'), loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js')]);
     await document.fonts.ready;
-    const c = 'border:1px solid #cbd5e1;padding:8px;text-align:right';
+    const c = 'border:1px solid #cbd5e1;padding:8px;text-align:right;white-space:normal;text-wrap:wrap;overflow-wrap:break-word;';
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;min-height:1123px;padding:48px;background:#fff;color:#1E293B;direction:rtl;font:14px/1.8 Cairo,sans-serif';
     host.innerHTML = `<div style="display:flex;justify-content:space-between;border-bottom:3px solid #1D63B8;padding-bottom:12px"><div><div style="font-size:20px;font-weight:900;color:#123D73">${esc(s.name)}</div><div>برنامج «عندي كتابك»</div></div>${s.logo ? `<img src="${esc(s.logo)}" crossorigin="anonymous" style="height:72px">` : ''}</div>
       <h2 style="font-size:18px;font-weight:900;margin:18px 0 8px">وصل استلام كتب رقم ${l.receipt_no} — الموسم ${esc(l.school_year)}</h2>
-      <p>التلميذ(ة): <b>${esc(st.full_name)}</b><br>رقم مسار: ${esc(st.massar_id)}<br>المستوى: ${esc(st.grade)} ${st.school ? '— ' + esc(st.school) : ''}<br>تاريخ الاستلام: ${fmtDate(l.loaned_at)}<br>آخر أجل للإرجاع: <b>${fmtDate(l.due_at)}</b></p>
+      <p>التلميذ(ة): <b>${esc(st.full_name)}</b>${st.massar_id ? '<br>رقم مسار: ' + esc(st.massar_id) : ''}<br>المستوى: ${esc(st.grade)} ${st.school ? '— ' + esc(st.school) : ''}<br>تاريخ الاستلام: ${fmtDate(l.loaned_at)}<br>آخر أجل للإرجاع: <b>${fmtDate(l.due_at)}</b></p>
       <table style="width:100%;border-collapse:collapse;margin:16px 0"><tr>${['الكتاب', 'المادة', 'العدد', 'الواجب'].map((h) => `<th style="${c};background:#E8F0FB">${h}</th>`).join('')}</tr>
       ${l.book_loan_items.map((i) => `<tr>${[esc(i.books.title), esc(i.books.subject), i.qty, i.qty * i.fee + ' د.م'].map((v) => `<td style="${c}">${v}</td>`).join('')}</tr>`).join('')}</table>
       <p><b>المجموع: ${total(l)} د.م</b> ${total(l) ? (l.paid ? '(مؤدى)' : '(غير مؤدى)') : '(مجاناً)'}</p>
@@ -173,7 +181,8 @@ export function mount(el) {
       const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
       const k = Math.min(210 / cv.width, 297 / cv.height);   // long lists shrink to fit one page
       pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - cv.width * k) / 2, 0, cv.width * k, cv.height * k);
-      pdf.save(`receipt-${l.receipt_no}-${st.massar_id}.pdf`);
+      pdf.save(`receipt-${l.receipt_no}${st.massar_id ? '-' + st.massar_id : ''}.pdf`);
+      offerArchive(pdf.output('blob'), { category: 'programs', title: `وصل استلام كتب رقم ${l.receipt_no} — ${st.full_name}`, sourceKey: 'loan:' + l.id, date: l.loaned_at });
     } finally { host.remove(); }
   }
 
@@ -182,7 +191,7 @@ export function mount(el) {
     books: [['العنوان', (b) => b.title], ['المادة', (b) => b.subject], ['المستوى', (b) => b.grade], ['النسخ', (b) => b.copies], ['المتوفر', (b) => b.available], ['الواجب', (b) => b.fee]],
     students: [['الاسم', (s) => s.full_name], ['رقم مسار', (s) => s.massar_id], ['المستوى', (s) => s.grade], ['المؤسسة', (s) => s.school || ''], ['الهاتف', (s) => s.phone || ''], ['نقطة الركوب', (s) => s.pickup_point || '']],
   };
-  const exporter = (fn) => () => fn({ title: VIEWS[view].label, sheet: VIEWS[view].label, filename: view + '-' + today(), rows: filtered(), columns: COLS[view].map(([h, v]) => ({ h, v })) }).catch((e) => toast(e.message, 'err'));
+  const exporter = (fn) => () => fn({ category: 'programs', title: VIEWS[view].label, sheet: VIEWS[view].label, filename: view + '-' + today(), rows: filtered(), columns: COLS[view].map(([h, v]) => ({ h, v })) }).catch((e) => toast(e.message, 'err'));
   q('#xlsx').onclick = exporter(exportXlsx); q('#pdf').onclick = exporter(exportPdf);
   q('#s').oninput = render; q('#f').onchange = render;
   q('#nav').onclick = (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) { view = v; q('#s').value = ''; render(); } };
