@@ -2,7 +2,7 @@ import { loadPayments } from './store.js';
 import { sb } from '../supabase.js';
 import { esc, toast, busy, fmtDate } from '../ui.js';
 import { renderPages, setLandscape } from './reports.js';
-import { mountYearBar, getYears, registerYears, yearsLabel } from './years.js';
+import { mountYearBar, getYears, registerYears, yearsLabel, yearsFile, yearsShort } from './years.js';
 import { computeScope } from './scope.js';
 import { buildFullReport } from './fullreport.js';
 import { offerArchive } from './archive-save.js';
@@ -155,11 +155,11 @@ export function mount(el) {
       const url = URL.createObjectURL(pdf);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `rapport-general-tyad-${years.join('-')}.pdf`;
+      a.download = `rapport-general-tyad-${yearsFile(years)}.pdf`;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       toast('تم تحميل التقرير العام');
-      offerArchive(pdf, { category: 'general', title: `التقرير العام — ${years.join('، ')}`, sourceKey: 'general:' + years.join('-') });
+      offerArchive(pdf, { category: 'general', title: `التقرير العام — ${yearsShort(years)}`, sourceKey: 'general:' + years.join('-') });
     } catch (e) {
       console.error(e);
       toast('تعذر إنشاء التقرير: ' + (e.message || e), 'err');

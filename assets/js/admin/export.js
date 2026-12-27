@@ -17,7 +17,7 @@ export async function exportXlsx({ sheet, filename, columns, rows, footer }) {
 }
 
 // PDF is built from rendered HTML pages (so Arabic shapes and joins correctly), A4 landscape.
-export async function exportPdf({ title, filename, columns, rows, footer, category }) {
+export async function exportPdf({ title, filename, columns, rows, footer, category, archiveTitle }) {
   const s = await loadSettings();
   await Promise.all([loadScript(JSPDF), loadScript(H2C)]);
 
@@ -140,5 +140,5 @@ export async function exportPdf({ title, filename, columns, rows, footer, catego
   }
 
   pdf.save(filename + '.pdf');
-  if (category) offerArchive(pdf.output('blob'), { category, title, sourceKey: `export:${filename}:${new Date().toLocaleDateString('sv-SE')}` });
+  if (category) offerArchive(pdf.output('blob'), { category, title: archiveTitle || title, sourceKey: `export:${filename}:${new Date().toLocaleDateString('sv-SE')}` });
 }

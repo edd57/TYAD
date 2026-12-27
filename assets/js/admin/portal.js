@@ -3,7 +3,7 @@
 // There is no add / edit / delete / approve anywhere on these screens.
 import { sb } from '../supabase.js';
 import { $, esc, toast, fmtDate, fmtDateTime, fmtStamp, attachLink, busy } from '../ui.js';
-import { mountYearBar, getYears, inYears, registerYears, yearsLabel } from './years.js';
+import { mountYearBar, getYears, inYears, registerYears, yearsLabel, yearsFile } from './years.js';
 import { computeScope, memberScope, countExpired, activeMembersNow, addYear } from './scope.js';
 import { expiryOf } from './store.js';
 import { exportXlsx, exportPdf } from './export.js';
@@ -153,7 +153,7 @@ function members(el) {
       <td class="py-2.5 px-3 font-black ${amount ? 'text-tyadGreen' : 'text-slate-300'}">${amount ? amount + ' د.م' : '—'}</td></tr>`; }).join('');
   }
   const spec = () => ({
-    title: 'لائحة المنخرطين — ' + yearsLabel(), sheet: 'المنخرطون', filename: 'members-' + getYears().join('-'),
+    title: 'لائحة المنخرطين — ' + yearsLabel(), sheet: 'المنخرطون', filename: 'members-' + yearsFile(),
     rows: filtered(), footer: `مجموع واجبات الانخراط المؤداة (${yearsLabel()}): ${periodIncome} د.م`,
     columns: [{ h: 'الاسم', v: (r) => r.m.full_name }, { h: 'الصفة', v: (r) => role(r.m) }, { h: 'الأداء', v: (r) => statusText(r) },
       { h: 'تاريخ الأداء', v: (r) => r.pay?.paid_at || '' }, { h: 'تاريخ الانتهاء', v: (r) => (r.status === 'pending' ? '' : (r.pay && ((r.pay.paid_at === r.m.paid_at && r.m.expires_at) || r.pay.expires_at || addYear(r.pay.paid_at))) || expiryOf(r.m)) },
@@ -181,7 +181,7 @@ function donations(el) {
   const inFrame = () => arr('donations').filter((r) => inYears(r.donated_at));
   const visible = () => { const t = q('#s').value.trim().toLowerCase(); return inFrame().filter((r) => !t || [r.name, r.item].join(' ').toLowerCase().includes(t)); };
   const spec = () => { const L = visible(), total = L.filter((r) => r.kind === 'money').reduce((s, r) => s + Number(r.amount), 0);
-    return { title: 'سجل التبرعات — ' + yearsLabel(), sheet: 'التبرعات', filename: 'donations-' + getYears().join('-'), rows: L, footer: `مجموع التبرعات المالية  (${yearsLabel()}): ${total} د.م`, columns: [
+    return { title: 'سجل التبرعات — ' + yearsLabel(), sheet: 'التبرعات', filename: 'donations-' + yearsFile(), rows: L, footer: `مجموع التبرعات المالية  (${yearsLabel()}): ${total} د.م`, columns: [
       { h: 'التاريخ', v: (r) => fmtStamp(r.donated_at) }, { h: 'المتبرع', v: (r) => r.name }, { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي') },
       { h: 'المبلغ (د.م)', v: (r) => (r.kind === 'money' ? Number(r.amount) : '') }, { h: 'التبرع العيني', v: (r) => r.item || '' }, { h: 'المصدر', v: (r) => METHODS[r.method] || r.method || '' }] }; };
   q('#xlsx').onclick = runExport(q('#xlsx'), exportXlsx, spec); q('#pdf').onclick = runExport(q('#pdf'), exportPdf, spec);
@@ -221,7 +221,7 @@ function expenses(el) {
       || '<tr><td colspan="6" class="p-10 text-center text-slate-400 font-bold">لا توجد مصاريف خلال هذه الفترة</td></tr>';
   }
   const spec = () => { const L = filtered();
-    return { title: 'سجل المصاريف — ' + yearsLabel(), sheet: 'المصاريف', filename: 'expenses-' + getYears().join('-'), rows: L, footer: `مجموع المصاريف (${yearsLabel()}): ${sum(L)} د.م`, columns: [
+    return { title: 'سجل المصاريف — ' + yearsLabel(), sheet: 'المصاريف', filename: 'expenses-' + yearsFile(), rows: L, footer: `مجموع المصاريف (${yearsLabel()}): ${sum(L)} د.م`, columns: [
       { h: 'التاريخ', v: (r) => fmtStamp(r.spent_at) }, { h: 'المبلغ (د.م)', v: (r) => Number(r.amount) }, { h: 'صُرف في', v: (r) => r.purpose }, { h: 'المنفذ', v: (r) => r.spent_by || '' }] }; };
   q('#xlsx').onclick = runExport(q('#xlsx'), exportXlsx, spec); q('#pdf').onclick = runExport(q('#pdf'), exportPdf, spec);
   q('#s').oninput = render;

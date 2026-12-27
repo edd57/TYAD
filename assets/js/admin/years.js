@@ -92,3 +92,12 @@ export function mountYearBar(host, onChange) {
   draw();
   return { refresh: draw };
 }
+
+// Short form for file and archive names: 2020/23 when no year is missing, otherwise every year.
+export function yearsShort(arr = sel()) {
+  const a = arr.map(Number).sort((x, y) => x - y);
+  const noGap = a.length > 1 && a.every((y, i) => !i || y === a[i - 1] + 1);
+  return noGap ? `${a[0]}/${String(a[a.length - 1]).slice(-2)}` : a.join('-') || String(curYear());
+}
+// "/" is not allowed inside a file name
+export const yearsFile = (arr) => yearsShort(arr).replace('/', '-');

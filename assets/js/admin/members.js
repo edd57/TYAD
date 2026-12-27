@@ -1,7 +1,7 @@
 import { sb } from '../supabase.js';
 import { esc, toast, fmtDate, fmtDateTime, upload, normalizePhone, dateOnly, busy, waNum, attachLink } from '../ui.js';
 import { store, loadMembers, loadPayments, pending, code, expiryOf, isExpired } from './store.js';
-import { mountYearBar, getYears, registerYears, yearsLabel } from './years.js';
+import { mountYearBar, getYears, registerYears, yearsLabel, yearsFile, yearsShort } from './years.js';
 import { memberScope, addYear, countExpired, activeMembersNow } from './scope.js';
 import { POSITIONS } from './permissions.js';
 import { modal } from './modal.js';
@@ -297,7 +297,7 @@ export function mount(el, ctx) {
     const L = filtered();
     const total = periodIncome, lbl = yearsLabel();
     return {
-      category: 'members', title: 'لائحة المنخرطين — ' + lbl, sheet: 'المنخرطون', filename: 'members-' + getYears().join('-'),
+      category: 'members', archiveTitle: 'لائحة المنخرطين — ' + yearsShort(), title: 'لائحة المنخرطين — ' + lbl, sheet: 'المنخرطون', filename: 'members-' + yearsFile(),
       rows: L, footer: `مجموع واجبات الانخراط المؤداة (${lbl}): ${total} د.م`,
       columns: [
         { h: 'الرقم', v: (m) => code(m) }, { h: 'الاسم', v: (m) => m.full_name }, { h: 'البطاقة الوطنية', v: (m) => m.cin },
