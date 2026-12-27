@@ -2,7 +2,7 @@
 //   cover page -> general statistics -> yearly breakdown (several years) -> members, donations, expenses,
 //   activities lists -> closing page signed and stamped by the president and the treasurer.
 // Returns an array of A4 page HTML strings, rendered to PDF by reports.js `renderPages`.
-import { esc, loadSettings, fmtDate, LOGO_SVG } from '../ui.js';
+import { esc, loadSettings, fmtDate } from '../ui.js';
 import { pageHtml, section, infoTable, paragraph, signerFor, today, refCode, ensureFonts, PAGE_W, PAGE_H } from './reports.js';
 import { code, expiryOf } from './store.js';
 import { computeScope } from './scope.js';
@@ -18,7 +18,7 @@ const byDate = (f) => (a, b) => (new Date(f(a)) - new Date(f(b))) || 0;
 // ---------- cover ----------
 function coverHtml({ s, years, ref }) {
   const L = PAGE_W > PAGE_H;   // landscape: tighter sizes so the content fits the shorter page
-  const logo = s.logo ? `<img src="${esc(s.logo)}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:contain" alt="">` : LOGO_SVG;
+  const logo = s.logo ? `<img src="${esc(s.logo)}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:contain" alt="">` : '';
   const label = yearsLabel(years);
   const single = years.length === 1;
   const list = !single && years.length <= 8 && label.includes('–') ? `<div style="margin-top:${L ? 4 : 10}px;font-size:${L ? 14 : 15}px;font-weight:700;color:#475569;line-height:1.8">${years.join(' • ')}</div>` : '';

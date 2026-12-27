@@ -1,7 +1,7 @@
 // Shared generator for official A4 Arabic documents (donation statements, expense reports, activity reports).
 // Built from rendered HTML (so Arabic shapes correctly) -> html2canvas -> jsPDF, then stored in Supabase Storage.
 import { sb } from '../supabase.js';
-import { esc, loadScript, loadSettings, applyBrand, LOGO_SVG, fmtDate } from '../ui.js';
+import { esc, loadScript, loadSettings, applyBrand, fmtDate } from '../ui.js';
 import { loadBoard, store } from './store.js';
 
 const H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
@@ -54,7 +54,7 @@ export const signBlock = (s, sign, signatureUrl) => `<div style="text-align:cent
  * `sign` = a single signer (treasurer's signature image); `signs` = [{ sign, signature }, ...] for several signers side by side.
  */
 export function pageHtml({ s, title, ref, dateText, body, sign, signs, pageNo, pages, footNote }) {
-  const logo = s.logo ? `<img src="${esc(s.logo)}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:contain" alt="">` : LOGO_SVG;
+  const logo = s.logo ? `<img src="${esc(s.logo)}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:contain" alt="">` : '';
   const signRow = signs?.length
     ? `<div style="padding:0 44px 14px"><div style="font-size:12px;color:#64748b;line-height:1.9;margin-bottom:6px">${esc(footNote || '')}</div><div style="display:flex;justify-content:space-around;align-items:flex-end;border-top:2px solid #E2E8F0;padding-top:12px">${signs.map((x) => signBlock(s, x.sign, x.signature)).join('')}</div></div>`
     : sign ? `<div style="padding:0 44px 14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:2px solid #E2E8F0;padding-top:12px">

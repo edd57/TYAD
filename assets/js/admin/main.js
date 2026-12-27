@@ -27,6 +27,7 @@ const TABS = [
   { id: 'donations', icon: 'fa-hand-holding-heart', label: 'التبرعات', any: ['donations.manage'], badge: 'donations', load: () => import('./donations.js') },
   { id: 'expenses', icon: 'fa-money-bill-transfer', label: 'المصاريف', any: ['expenses.manage'], load: () => import('./expenses.js') },
   { id: 'community', icon: 'fa-bullhorn', label: 'الأنشطة والأفكار', any: ['community.manage'], badge: 'ideas', load: () => import('./community.js') },
+  { id: 'whatsapp', brand: true, icon: 'fa-whatsapp', label: 'التواصل', any: ['members.edit', 'community.manage'], load: () => import('./whatsapp.js') },
   { id: 'team', icon: 'fa-user-shield', label: 'الحسابات والصلاحيات', president: true, load: () => import('./team.js') },
   { id: 'settings', icon: 'fa-gear', label: 'الإعدادات', any: ['settings.edit'], load: () => import('./settings.js') },
   { id: 'audit', icon: 'fa-clock-rotate-left', label: 'سجل العمليات', any: ['audit.view'], load: () => import('./audit.js') },
@@ -35,7 +36,7 @@ const TABS = [
 const visible = TABS.filter((t) => (t.president ? me.role === 'president' : t.any.some((p) => can(me, p))));
 if (!visible.length) { $('panels').innerHTML = '<p class="text-center text-slate-500 py-20 font-bold">لا تملك أي صلاحية بعد. اطلب من الرئيس تفعيل صلاحياتك.</p>'; }
 
-$('tabs').innerHTML = visible.map((t) => `<button data-t="${t.id}" class="tabBtn"><i class="fa-solid ${t.icon}"></i> ${t.label} <span data-badge="${t.badge || ''}" class="hidden bg-red-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full"></span></button>`).join('');
+$('tabs').innerHTML = visible.map((t) => `<button data-t="${t.id}" class="tabBtn"><i class="${t.brand ? 'fa-brands' : 'fa-solid'} ${t.icon}"></i> ${t.label} <span data-badge="${t.badge || ''}" class="hidden bg-red-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full"></span></button>`).join('');
 $('panels').innerHTML = visible.map((t) => `<section id="panel-${t.id}" class="hidden"></section>`).join('');
 
 const ctx = { me, can: (p) => can(me, p), refreshBadges };

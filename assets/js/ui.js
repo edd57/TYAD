@@ -36,7 +36,6 @@ export const loadScript = (src) => (scripts[src] ??= new Promise((res, rej) => {
   const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s);
 }));
 
-export const LOGO_SVG = `<svg viewBox="0 0 160 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><path d="M30 85 C15 65, 18 35, 35 25" fill="none" stroke="#1EA83C" stroke-width="7" stroke-linecap="round"/><path d="M22 68 C25 88, 45 96, 62 94" fill="none" stroke="#F37021" stroke-width="6" stroke-linecap="round"/><circle cx="85" cy="24" r="6" fill="#F37021"/><path d="M72 36 Q85 28 96 38 L85 45 Z" fill="#F37021"/><circle cx="105" cy="20" r="6.5" fill="#1D63B8"/><path d="M92 34 Q105 24 118 34 L105 44 Z" fill="#1D63B8"/><circle cx="126" cy="25" r="6" fill="#1EA83C"/><path d="M114 38 Q126 30 138 38 L126 46 Z" fill="#1EA83C"/><text x="85" y="76" text-anchor="middle" font-family="Cairo,Arial" font-weight="900" font-size="34" fill="#1D63B8" letter-spacing="3">TYAD</text><text x="85" y="102" text-anchor="middle" font-family="Cairo,Arial" font-weight="800" font-size="13" fill="#123D73">جمعية شباب تسيرة للتنمية</text></svg>`;
 
 let cached;
 export async function loadSettings(force = false) {
@@ -48,7 +47,7 @@ export async function loadSettings(force = false) {
 export function applyBrand(s) {
   document.querySelectorAll('[data-assoc-name]').forEach((e) => (e.textContent = s.name));
   document.querySelectorAll('[data-assoc-address]').forEach((e) => (e.textContent = s.address || ''));
-  document.querySelectorAll('[data-logo]').forEach((e) => (e.innerHTML = s.logo ? `<img src="${esc(s.logo)}" crossorigin="anonymous" class="w-full h-full object-contain" alt="logo">` : LOGO_SVG));
+  document.querySelectorAll('[data-logo]').forEach((e) => (e.innerHTML = s.logo ? `<img src="${esc(s.logo)}" crossorigin="anonymous" class="w-full h-full object-contain" alt="logo">` : ''));
 }
 
 // Attachment (image or PDF) link, opens in a new tab.
