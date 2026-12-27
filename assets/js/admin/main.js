@@ -36,7 +36,7 @@ const TABS = [
 const visible = TABS.filter((t) => (t.president ? me.role === 'president' : t.any.some((p) => can(me, p))));
 if (!visible.length) { $('panels').innerHTML = '<p class="text-center text-slate-500 py-20 font-bold">لا تملك أي صلاحية بعد. اطلب من الرئيس تفعيل صلاحياتك.</p>'; }
 
-$('tabs').innerHTML = visible.map((t) => `<button data-t="${t.id}" class="tabBtn"><i class="${t.brand ? 'fa-brands' : 'fa-solid'} ${t.icon}"></i> ${t.label} <span data-badge="${t.badge || ''}" class="hidden bg-red-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full"></span></button>`).join('');
+$('tabs').innerHTML = visible.map((t) => `<button data-t="${t.id}" class="tabBtn flex items-center gap-2"> ${t.label} <i class="${t.brand ? 'fa-brands' : 'fa-solid'} ${t.icon}"></i><span data-badge="${t.badge || ''}" class="hidden bg-red-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full"></span></button>`).join('');
 $('panels').innerHTML = visible.map((t) => `<section id="panel-${t.id}" class="hidden"></section>`).join('');
 
 const ctx = { me, can: (p) => can(me, p), refreshBadges };
