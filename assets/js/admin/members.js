@@ -43,7 +43,7 @@ export function mount(el, ctx) {
         <select id="fTitle" class="inp sm:col-span-2"><option value="">كل الصفات</option><option>منخرط</option><option>عضو</option><option>عضو شرفي</option></select></div></div>
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><div class="overflow-x-auto">
       <table class="w-full text-right text-xs sm:text-sm"><thead class="bg-slate-50 text-slate-600 border-b"><tr>
-        <th class="py-3 px-3">المنخرط</th><th class="py-3 px-3 hidden md:table-cell">الصفة</th><th class="py-3 px-3">الأداء وتاريخه</th><th class="py-3 px-2 w-10"><span class="sr-only">إجراءات</span></th></tr></thead>
+        <th class="py-3 px-3">المنخرط</th><th class="py-3 px-3 md:table-cell">الصفة</th><th class="py-3 px-3">الأداء وتاريخه</th><th class="py-3 px-2 w-10"><span class="sr-only">إجراءات</span></th></tr></thead>
       <tbody id="mbody" class="divide-y divide-slate-100"></tbody></table></div>
       <p id="empty" class="hidden py-12 text-center text-slate-400 font-bold">لا توجد نتائج</p></div>
   </div>`;
@@ -105,12 +105,16 @@ export function mount(el, ctx) {
     };
     q('#mbody').innerHTML = L.map((m, i) => `${head(m, i)}<tr data-row="${m.id}" class="hover:bg-slate-50 cursor-pointer">
       <td class="py-2.5 px-3"><div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-full bg-blue-50 border overflow-hidden flex items-center justify-center font-black text-tyadBlue shrink-0">${m.photo_url ? `<img src="${esc(m.photo_url)}" class="w-full h-full object-cover" alt="">` : esc(m.full_name[0])}</div>
-        <div><p class="font-extrabold text-tyadDark">${esc(m.full_name)}</p><p class="text-[10px] text-slate-400 font-mono">${code(m)}</p>${m.phone ? `<p class="text-xs text-slate-500 text-right" dir="ltr">${esc(m.phone)}</p>` : ''}</div></div></td>
-      <td class="py-2.5 px-3 hidden md:table-cell"><span class="bg-green-100 text-tyadGreen text-[10px] font-extrabold px-2 py-0.5 rounded-md">${esc(m.title)}</span>${m.board_position ? `<p class="text-[11px] font-bold text-tyadBlue mt-0.5"><i class="fa-solid fa-star"></i> ${esc(m.board_position)}</p>` : ''}</td>
+        <div>
+        <p class="font-extrabold text-tyadDark">${esc(m.full_name)}</p>
+        <p class="text-[10px] text-slate-400 font-mono">${code(m)}</p>
+        ${m.board_position ? `<p class="text-[11px] font-bold text-tyadBlue mt-0.5"><i class="fa-solid fa-star"></i> ${esc(m.board_position)}</p>` : ''}
+        </div></div></td>
+      <td class="py-2.5 px-3 md:table-cell"><span class="bg-green-100 text-tyadGreen text-[10px] font-extrabold px-2 py-0.5 rounded-md">${esc(m.title)}</span></td>
       <td class="py-2.5 px-3">${(() => { const r = info.get(m.id);
-        if (r.status === 'expired') return `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">منتهية</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(expiryOf(m))}</p>`;
-        if (r.status === 'paid' && r.expiredNow) return `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">منتهية</span><p class="text-[10px] text-slate-500 mt-1">دفع: ${fmtDate(r.pay.paid_at)}</p><p class="text-[10px] text-slate-400">انتهت ${fmtDate(expiryOf(m))}</p>`;
-        if (r.status === 'paid') return `<span class="bg-green-100 text-tyadGreen text-[11px] font-extrabold px-2.5 py-1 rounded-lg">مؤدى</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(r.pay.paid_at)}</p><p class="text-[10px] text-slate-400">إلى ${fmtDate((r.pay.paid_at === m.paid_at && m.expires_at) || r.pay.expires_at || addYear(r.pay.paid_at))}</p>`;
+        if (r.status === 'expired') return `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2 py-0.5 rounded-lg">منتهية</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(expiryOf(m))}</p>`;
+        if (r.status === 'paid' && r.expiredNow) return `<span class="bg-red-100 text-red-600 text-[11px] font-extrabold px-2 py-0.5 rounded-lg">منتهية</span><p class="text-[10px] text-slate-400 mt-1">انتهت ${fmtDate(expiryOf(m))}</p>`;
+        if (r.status === 'paid') return `<span class="bg-green-100 text-tyadGreen text-[10px] font-extrabold px-2 py-0.5 rounded-lg">مؤدى</span><p class="text-[10px] text-slate-500 mt-1">${fmtDate(r.pay.paid_at)}</p>`;
         return '<span class="bg-orange-100 text-tyadOrange text-[11px] font-extrabold px-2.5 py-1 rounded-lg">غير مؤدى</span>'; })()}</td>
       <td class="py-2.5 px-2 text-center"><button data-menu="${m.id}" aria-label="إجراءات" title="إجراءات" class="w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100"><i class="fa-solid fa-ellipsis-vertical"></i></button></td></tr>`).join('');
   }
