@@ -20,7 +20,7 @@ export function mount(el, ctx) {
     q('#cats').innerHTML = [['', 'الكل'], ...Object.entries(CATEGORIES).filter(([k]) => rows.some((r) => r.category === k))]
       .map(([k, l]) => `<button data-c="${k}" class="btn ${k === cat ? 'btn-add' : 'btn-secondary'}">${l} (${inYear.filter((r) => !k || r.category === k).length})</button>`).join('');
     q('#body').innerHTML = inYear.filter((r) => (!cat || r.category === cat) && (!t || r.title.toLowerCase().includes(t))).map((r) => `<tr data-id="${r.id}">
-      <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${fmtDate(r.doc_date)}</td><td class="p-3 font-bold text-tyadDark">${esc(r.title)}</td>
+      <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${fmtDate(r.doc_date)}</td><td class="p-3 font-bold text-tyadDark w-full"><div class="line-clamp-2 whitespace-normal break-words min-w-[8rem]" title="${esc(r.title)}">${esc(r.title)}</div></td>
       <td class="p-3 text-xs hidden sm:table-cell">${CATEGORIES[r.category]}</td><td class="p-3 text-xs hidden sm:table-cell">${esc(r.created_by_name || '—')}</td>
       <td class="p-3 whitespace-nowrap"><button data-open title="فتح" aria-label="فتح" class="px-2 py-1.5 rounded-lg bg-slate-100"><i class="fa-solid fa-eye"></i></button>
         <button data-dl title="تحميل" aria-label="تحميل" class="px-2 py-1.5 rounded-lg bg-slate-100"><i class="fa-solid fa-download"></i></button>

@@ -111,8 +111,8 @@ export function mount(root) {
       const k = Math.min(210 / c.width, 297 / c.height);   // long text is shrunk to stay on one page
       doc.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', (210 - c.width * k) / 2, 0, c.width * k, c.height * k);
       if (!archive) return doc.save(`${TYPES[type].label}-${form.elements.date.value}.pdf`);
-      const d = read(), about = [d.subject || (type === 'notice' ? d.kind : ''), type === 'notice' ? '' : d.to].filter(Boolean).join(' — ');
-      await saveToArchive(doc.output('blob'), { category: 'letters', title: `${TYPES[type].label}: ${about}`, date: d.date,
+      const d = read(), about = [d.subject || (type === 'notice' ? d.kind : ''), type === 'notice'].filter(Boolean).join(' — ');
+      await saveToArchive(doc.output('blob'), { category: 'letters', title: `${about}`, date: d.date,
         sourceKey: ['letter', type, d.date, d.ref, d.to, d.subject].join('|') });
     } catch (e) { console.error(e); toast('تعذر إنشاء الملف', 'err'); }
     finally { host.remove(); busy(btn, false); }
