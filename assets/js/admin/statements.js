@@ -3,14 +3,16 @@
 import { sb } from '../supabase.js';
 import { esc, toast, loadSettings, fmtDate, downloadUrl, shareImage, prefetchFile } from '../ui.js';
 import { modal } from './modal.js';
+import { saveToArchive } from './archive-save.js';
 import { section, infoTable, paragraph, pageHtml, signerFor, amountWords, refCode, buildAndStore, today, PAGE_W } from './reports.js';
-export function openDocViewer({ title, imgUrl, pdfUrl, name, waText, phone, onRegen }) {
+export function openDocViewer({ title, imgUrl, pdfUrl, name, waText, phone, onRegen, archive }) {
   const { el, close } = modal(`<h3 class="font-black text-tyadDark mb-3">${title}</h3>
     <div class="bg-slate-100 rounded-xl p-3"><img src="${esc(imgUrl)}" alt="" class="block mx-auto w-full max-w-sm border border-slate-200 bg-white"></div>
     <p class="text-[11px] text-slate-500 text-center mt-2">وثيقة A4 بصيغة PDF — الصورة أعلاه معاينة للصفحة الأولى</p>
     <div class="grid grid-cols-2 gap-2 mt-4">
       <button data-wa class="btn bg-tyadGreen text-white"><i class="fa-brands fa-whatsapp"></i> ${phone ? 'واتساب' : 'واتساب'}</button>
       <button data-dl class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> تحميل PDF</button>
+      <button data-save class="col-span-2 btn btn-secondary"><i class="fa-solid fa-box-archive"></i> حفظ في الأرشيف</button>
       <a data-png class="col-span-2 text-center text-xs text-tyadBlue underline cursor-pointer">تحميل معاينة الصفحة الأولى (PNG)</a>
     </div>
     <button data-regen class="block mx-auto mt-3 text-xs text-slate-400 underline">إعادة إنشاء الوثيقة (بعد تغيير الشعار أو الختم مثلاً)</button>`, 'max-w-md');
@@ -18,6 +20,7 @@ export function openDocViewer({ title, imgUrl, pdfUrl, name, waText, phone, onRe
   el.querySelector('[data-dl]').onclick = () => downloadUrl(pdfUrl, name + '.pdf');
   el.querySelector('[data-png]').onclick = () => downloadUrl(imgUrl, name + '.png');
   el.querySelector('[data-wa]').onclick = () => shareImage(pdfUrl, name + '.pdf', waText, phone);
+  el.querySelector('[data-save]').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await saveToArchive(pdfUrl, archive); b.disabled = false; };
   el.querySelector('[data-regen]').onclick = () => { close(); onRegen?.(); };
   return { el, close };
 }
@@ -58,6 +61,7 @@ export async function showDonationStatement(r, after) {
     if (!row.statement_url || !row.statement_img_url) { toast('جارٍ إنشاء البيان...'); row = await generateDonationStatement(r.id); after?.(); }
     const open = (x) => openDocViewer({ title: '<i class="fa-solid fa-file-lines"></i> بيان التبرع', imgUrl: x.statement_img_url, pdfUrl: x.statement_url, name: 'بيان-تبرع-' + refCode('DON', x.id),
       waText: `السلام عليكم ${x.donor_name || ''}، هذا بيان تبرعكم لفائدة ${'جمعية شباب تسيرة للتنمية'}. شكراً لكم 🌿`, phone: x.donor_phone,
+      archive: { category: 'donations', title: `بيان تبرع ${refCode('DON', x.id)} — ${x.donor_name || x.display_name || 'فاعل خير'}`, sourceKey: 'donation:' + x.id, date: x.donated_at },
       onRegen: async () => { try { toast('جارٍ إعادة الإنشاء...'); const n = await generateDonationStatement(x.id); after?.(); open(n); } catch (e) { toast(e.message, 'err'); } } });
     open(row);
   } catch (e) { console.error(e); toast('تعذر إنشاء البيان: ' + (e.message || e), 'err'); }
@@ -94,6 +98,7 @@ export async function showExpenseReport(r, after) {
     if (!row.report_url || !row.report_img_url) { toast('جارٍ إنشاء التقرير...'); row = await generateExpenseReport(r.id); after?.(); }
     const open = (x) => openDocViewer({ title: '<i class="fa-solid fa-file-invoice"></i> تقرير المصروف', imgUrl: x.report_img_url, pdfUrl: x.report_url, name: 'تقرير-مصروف-' + refCode('EXP', x.id),
       waText: `تقرير مصروف: ${x.purpose} — ${money(x.amount)} د.م`, phone: null,
+      archive: { category: 'expenses', title: `تقرير مصروف — ${x.purpose}`, sourceKey: 'expense:' + x.id, date: x.spent_at },
       onRegen: async () => { try { toast('جارٍ إعادة الإنشاء...'); const n = await generateExpenseReport(x.id); after?.(); open(n); } catch (e) { toast(e.message, 'err'); } } });
     open(row);
   } catch (e) { console.error(e); toast('تعذر إنشاء التقرير: ' + (e.message || e), 'err'); }
@@ -140,6 +145,7 @@ export async function showActivityReport(a, after) {
     if (!row.report_url || !row.report_img_url) { toast('جارٍ إنشاء التقرير...'); row = await generateActivityReport(a.id); after?.(); }
     const open = (x) => openDocViewer({ title: '<i class="fa-solid fa-file-lines"></i> تقرير النشاط', imgUrl: x.report_img_url, pdfUrl: x.report_url, name: 'تقرير-نشاط-' + refCode('ACT', x.id),
       waText: `تقرير نشاط: ${x.title}`, phone: null,
+      archive: { category: 'activities', title: `تقرير نشاط — ${x.title}`, sourceKey: 'activity:' + x.id, date: x.activity_date || x.created_at },
       onRegen: async () => { try { toast('جارٍ إعادة الإنشاء...'); const n = await generateActivityReport(x.id); after?.(); open(n); } catch (e) { toast(e.message, 'err'); } } });
     open(row);
   } catch (e) { console.error(e); toast('تعذر إنشاء التقرير: ' + (e.message || e), 'err'); }

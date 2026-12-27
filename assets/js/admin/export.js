@@ -1,6 +1,7 @@
 // Shared Excel (.xlsx) and PDF export for any table.
 // columns: [{ h: 'header', v: (row) => value, pdf: false /* omit from PDF */ }]
 import { loadScript, loadSettings, esc } from '../ui.js';
+import { offerArchive } from './archive-save.js';
 
 const XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
@@ -16,7 +17,7 @@ export async function exportXlsx({ sheet, filename, columns, rows, footer }) {
 }
 
 // PDF is built from rendered HTML pages (so Arabic shapes and joins correctly), A4 landscape.
-export async function exportPdf({ title, filename, columns, rows, footer }) {
+export async function exportPdf({ title, filename, columns, rows, footer, category }) {
   const s = await loadSettings();
   await Promise.all([loadScript(JSPDF), loadScript(H2C)]);
 
@@ -58,7 +59,7 @@ export async function exportPdf({ title, filename, columns, rows, footer }) {
     tr.innerHTML = cols
       .map(
         (c) =>
-          `<td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top;line-height:1.6;word-break:break-word">${esc(c.v(r) ?? '')}</td>`
+          `<td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top;line-height:1.6;white-space:pre-line;text-wrap:wrap;overflow-wrap:break-word">${esc(c.v(r) ?? '')}</td>`
       )
       .join('');
     return tr;
@@ -139,4 +140,5 @@ export async function exportPdf({ title, filename, columns, rows, footer }) {
   }
 
   pdf.save(filename + '.pdf');
+  if (category) offerArchive(pdf.output('blob'), { category, title, sourceKey: `export:${filename}:${new Date().toLocaleDateString('sv-SE')}` });
 }

@@ -1,6 +1,7 @@
 // Official A4 documents (طلب، مراسلة، دعوة، إعلان) with live preview, print and PDF.
 import { esc, loadScript, loadSettings, toast, busy, fmtDate, toDateInput } from '../ui.js';
 import { loadBoard, store } from './store.js';
+import { saveToArchive } from './archive-save.js';
 
 const H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
 const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
@@ -66,7 +67,7 @@ export function mount(root) {
       ${field('tz', 'اسم الجمعية بتيفيناغ (اختياري)')}${field('kind', 'نوع الإعلان (إعلان، بلاغ إخباري...)')}${field('ref', 'العدد (اختياري)')}${field('to', 'المرسل إليه')}${field('subject', 'الموضوع / العنوان')}${field('attach', 'المرفقات (اختياري)')}
       ${area('body', 'النص (كل سطر فقرة)', 7)}${area('closing', 'الخاتمة', 2)}
       <div class="grid grid-cols-2 gap-2">${field('signer', 'صفة الموقع')}${field('signerName', 'اسم الموقع')}</div>
-      <div class="flex flex-wrap gap-2"><button type="button" data-pdf class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> تحميل PDF</button><button type="button" data-print class="btn btn-print"><i class="fa-solid fa-print"></i> طباعة</button><button type="button" data-reset class="btn btn-secondary">إفراغ النموذج</button></div>
+      <div class="flex flex-wrap gap-2"><button type="button" data-pdf class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> تحميل PDF</button><button type="button" data-save class="btn btn-add"><i class="fa-solid fa-box-archive"></i> حفظ في الأرشيف</button><button type="button" data-print class="btn btn-print"><i class="fa-solid fa-print"></i> طباعة</button><button type="button" data-reset class="btn btn-secondary">إفراغ النموذج</button></div>
     </form>
     <div data-view class="overflow-hidden shadow-lg border border-slate-200 bg-white lg:sticky lg:top-36"><div data-paper style="width:794px;transform-origin:top right"></div></div>
   </div>`;
@@ -98,7 +99,7 @@ export function mount(root) {
   const ready = () => Promise.all([document.fonts.load('400 21px "Scheherazade New"', 'ا'), document.fonts.load('700 21px "Scheherazade New"', 'ا'), document.fonts.load('11.5px "Noto Sans Tifinagh"', 'ⵜ'),
     ...[...paper.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))]);
 
-  async function pdf(btn) {
+  async function pdf(btn, archive) {
     busy(btn, true);
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-10000px;top:0';
@@ -109,7 +110,10 @@ export function mount(root) {
       const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
       const k = Math.min(210 / c.width, 297 / c.height);   // long text is shrunk to stay on one page
       doc.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', (210 - c.width * k) / 2, 0, c.width * k, c.height * k);
-      doc.save(`${TYPES[type].label}-${form.elements.date.value}.pdf`);
+      if (!archive) return doc.save(`${TYPES[type].label}-${form.elements.date.value}.pdf`);
+      const d = read(), about = [d.subject || (type === 'notice' ? d.kind : ''), type === 'notice' ? '' : d.to].filter(Boolean).join(' — ');
+      await saveToArchive(doc.output('blob'), { category: 'letters', title: `${TYPES[type].label}: ${about}`, date: d.date,
+        sourceKey: ['letter', type, d.date, d.ref, d.to, d.subject].join('|') });
     } catch (e) { console.error(e); toast('تعذر إنشاء الملف', 'err'); }
     finally { host.remove(); busy(btn, false); }
   }
@@ -133,6 +137,7 @@ export function mount(root) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.type) select(b.dataset.type);
     else if ('pdf' in b.dataset) pdf(b);
+    else if ('save' in b.dataset) pdf(b, true);
     else if ('print' in b.dataset) print();
     else if (confirm('إفراغ هذا النموذج؟')) { delete saved[type]; select(type); }
   };

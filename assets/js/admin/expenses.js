@@ -62,7 +62,7 @@ export function mount(el) {
     if (e.target.closest('[data-del]') && confirm('حذف هذا المصروف؟')) { const { error } = await sb.from('expenses').delete().eq('id', id); error ? toast(error.message, 'err') : show(); }
   };
   const spec = () => { const L = filtered(), total = L.reduce((s, r) => s + Number(r.amount), 0);
-    return { title: 'سجل المصاريف — ' + yearsLabel(), sheet: 'المصاريف', filename: 'expenses-' + getYears().join('-'), rows: L, footer: `مجموع المصاريف (${yearsLabel()}): ${total} د.م`, columns: [
+    return { category: 'expenses', title: 'سجل المصاريف — ' + yearsLabel(), sheet: 'المصاريف', filename: 'expenses-' + getYears().join('-'), rows: L, footer: `مجموع المصاريف (${yearsLabel()}): ${total} د.م`, columns: [
       { h: 'التاريخ', v: (r) => fmtStamp(r.spent_at) }, { h: 'المبلغ (د.م)', v: (r) => Number(r.amount) }, { h: 'صُرف في', v: (r) => r.purpose }, { h: 'المنفذ', v: (r) => r.spent_by || '' }, { h: 'التفاصيل', v: (r) => r.details || '' },
       { h: 'رابط الإثبات', v: (r) => (r.receipt_url || '').split('?')[0], pdf: false }] }; };
   const run = (btn, fn) => async () => { busy(btn, true, 'جارٍ التحضير...'); try { await fn(spec()); } catch (e) { console.error(e); toast('تعذر التصدير: ' + e.message, 'err'); } finally { busy(btn, false); } };

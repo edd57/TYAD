@@ -297,7 +297,7 @@ export function mount(el, ctx) {
     const L = filtered();
     const total = periodIncome, lbl = yearsLabel();
     return {
-      title: 'لائحة المنخرطين — ' + lbl, sheet: 'المنخرطون', filename: 'members-' + getYears().join('-'),
+      category: 'members', title: 'لائحة المنخرطين — ' + lbl, sheet: 'المنخرطون', filename: 'members-' + getYears().join('-'),
       rows: L, footer: `مجموع واجبات الانخراط المؤداة (${lbl}): ${total} د.م`,
       columns: [
         { h: 'الرقم', v: (m) => code(m) }, { h: 'الاسم', v: (m) => m.full_name }, { h: 'البطاقة الوطنية', v: (m) => m.cin },

@@ -42,7 +42,7 @@ const sectionTitle = (t) => `<div style="display:flex;align-items:center;gap:8px
 export const section = sectionTitle;
 /** label/value table. rows: [label, htmlValue, {wide}] — values are trusted HTML (callers escape). */
 export const infoTable = (rows) => `<table style="width:100%;border-collapse:collapse;font-size:14px">${rows.filter(Boolean).map(([l, v], i) =>
-  `<tr style="background:${i % 2 ? '#F8FAFC' : '#fff'}"><td style="width:30%;padding:9px 12px;border:1px solid #e2e8f0;background:#EEF4FB;color:#123D73;font-weight:800;line-height:1.7;vertical-align:top">${esc(l)}</td><td style="padding:9px 12px;border:1px solid #e2e8f0;line-height:1.8;vertical-align:top;font-weight:600">${v || '—'}</td></tr>`).join('')}</table>`;
+  `<tr style="background:${i % 2 ? '#F8FAFC' : '#fff'}"><td style="width:30%;padding:9px 12px;border:1px solid #e2e8f0;background:#EEF4FB;color:#123D73;font-weight:800;line-height:1.7;vertical-align:top;white-space:normal;text-wrap:wrap;overflow-wrap:break-word;">${esc(l)}</td><td style="padding:9px 12px;border:1px solid #e2e8f0;line-height:1.8;vertical-align:top;font-weight:600;white-space:normal;text-wrap:wrap;overflow-wrap:break-word;">${v || '—'}</td></tr>`).join('')}</table>`;
 export const paragraph = (t) => `<p style="font-size:15px;line-height:2.1;margin:0 0 8px;text-align:justify">${t}</p>`;
 
 /** One signature block: role, name, then the association stamp over the signature image. */

@@ -29,6 +29,7 @@ const TABS = [
   { id: 'programs', icon: 'fa-book-open', label: 'البرامج', any: ['operations.manage'], load: () => import('./programs.js') },
   { id: 'community', icon: 'fa-bullhorn', label: 'الأنشطة والأفكار', any: ['community.manage'], badge: 'ideas', load: () => import('./community.js') },
   { id: 'letters', icon: 'fa-file-signature', label: 'الوثائق الرسمية', any: ['members.edit', 'community.manage', 'settings.edit'], load: () => import('./letters.js') },
+  { id: 'archive', icon: 'fa-box-archive', label: 'الأرشيف', any: ['members.view', 'members.edit', 'donations.manage', 'expenses.manage', 'community.manage', 'operations.manage', 'settings.edit'], load: () => import('./archive.js') },
   { id: 'whatsapp', brand: true, icon: 'fa-whatsapp', label: 'التواصل', any: ['members.edit', 'community.manage'], load: () => import('./whatsapp.js') },
   { id: 'team', icon: 'fa-user-shield', label: 'الحسابات والصلاحيات', president: true, load: () => import('./team.js') },
   { id: 'settings', icon: 'fa-gear', label: 'الإعدادات', any: ['settings.edit'], load: () => import('./settings.js') },

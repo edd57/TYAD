@@ -4,6 +4,7 @@ import { expiryOf } from './store.js';
 import { sb } from '../supabase.js';
 import { esc, loadScript, loadSettings, applyBrand, toast, fmtDate, downloadUrl, shareImage, shareFileNative } from '../ui.js';
 import { modal } from './modal.js';
+import { saveToArchive } from './archive-save.js';
 import { code, treasurerName, loadBoard, store } from './store.js';
 
 const H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
@@ -127,6 +128,7 @@ async function ensured(m) {
 const viewer = (title, imgUrl, note, buttons) => modal(`<h3 class="font-black text-tyadDark mb-3">${title}</h3>
   <div class="bg-slate-100 rounded-xl p-3"><img src="${esc(imgUrl)}" alt="" class="block mx-auto w-full max-w-sm border border-slate-200 bg-white"></div>
   <p class="text-[11px] text-slate-500 text-center mt-2">${note}</p><div class="grid grid-cols-2 gap-2 mt-4">${buttons}</div>
+  <button data-save class="btn btn-secondary w-full mt-2"><i class="fa-solid fa-box-archive"></i> حفظ في الأرشيف</button>
   <button data-regen class="block mx-auto mt-3 text-xs text-slate-400 underline">إعادة إنشاء الوثيقة (بعد تغيير الشعار أو الختم مثلاً)</button>`, 'max-w-md');
 
 export async function showCard(m) {
@@ -136,6 +138,7 @@ export async function showCard(m) {
     const { el, close } = viewer('<i class="fa-solid fa-id-card"></i> بطاقة المنخرط (وجه فوق ظهر)', row.card_url,
       'الحجم الفعلي 85.6 × 54 مم لكل وجه • 1011 × 638 بكسل (300 DPI)',
       `<button data-wa class="btn bg-tyadGreen text-white"><i class="fa-brands fa-whatsapp"></i> ${m.phone ? 'واتساب' : 'واتساب'}</button><button data-dl class="btn bg-tyadBlue text-white"><i class="fa-solid fa-download"></i> تحميل</button>`);
+    el.querySelector('[data-save]').onclick = () => saveToArchive(row.card_url, { category: 'members', title: `بطاقة منخرط ${code(row)} — ${row.full_name}`, sourceKey: 'card:' + row.id, date: row.paid_at });
     el.querySelector('[data-dl]').onclick = () => downloadUrl(row.card_url, name + '.png');
     el.querySelector('[data-wa]').onclick = () => shareImage(row.card_url, name + '.png', `السلام عليكم ${row.full_name}، هذه بطاقة منخرطك رقم ${code(row)}.`, row.phone);
     el.querySelector('[data-regen]').onclick = async () => { close(); if (await regenerate(row.id)) showCard(store.members.find((x) => x.id === row.id) || row); };
@@ -150,6 +153,7 @@ export async function showReceipt(m) {
       'محفوظ بصيغتين: PDF وصورة',
       `<button data-wa class="btn bg-tyadGreen text-white"><i class="fa-brands fa-whatsapp"></i> ${m.phone ? 'واتساب' : 'واتساب'}</button><button data-dl class="btn bg-tyadBlue text-white"><i class="fa-solid fa-download"></i> تحميل PDF</button>
        <a data-png class="col-span-2 text-center text-xs text-tyadBlue underline cursor-pointer">تحميل نسخة الصورة (PNG)</a>`);
+    el.querySelector('[data-save]').onclick = () => saveToArchive(row.invoice_pdf_url, { category: 'members', title: `وصل انخراط ${code(row)} — ${row.full_name}`, sourceKey: `receipt:${row.id}:${row.paid_at}`, date: row.paid_at });
     el.querySelector('[data-dl]').onclick = () => downloadUrl(row.invoice_pdf_url, name + '.pdf');
     el.querySelector('[data-png]').onclick = () => downloadUrl(row.invoice_img_url, name + '.png');
     el.querySelector('[data-wa]').onclick = () => shareImage(row.invoice_img_url, name + '.png', `السلام عليكم ${row.full_name}، هذا وصل أداء واجب الانخراط رقم ${code(row)}.`, row.phone);
