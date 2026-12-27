@@ -7,6 +7,7 @@ export const PERMS = {
   'donations.manage': 'تدبير التبرعات',
   'expenses.manage': 'تدبير المصاريف',
   'community.manage': 'الأنشطة وصندوق الأفكار',
+  'operations.manage': 'تدبير البرامج (الكتب والتلاميذ)',
   'audit.view': 'الاطلاع على سجل العمليات',
   'settings.edit': 'تعديل إعدادات الجمعية',
 };
