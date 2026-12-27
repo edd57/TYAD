@@ -24,7 +24,7 @@ const CSS = `.doc{width:794px;min-height:1122px;background:#fff;color:#000;paddi
 .doc .head .ar{grid-column:1;grid-row:1;justify-self:start}.doc .head .tz{grid-column:3;grid-row:1;justify-self:end}
 .doc .head .tz p,.doc .head .tz{font-family:'Noto Sans Tifinagh',sans-serif;font-size:11.5px;line-height:29px}
 .doc .head p:first-child{border-bottom:1px solid #bbb;padding-bottom:4px;margin-bottom:4px}
-.doc .rule{height:3px;width:62%;margin:14px auto 22px;background:linear-gradient(90deg,transparent,#a58a55 20%,#a58a55 80%,transparent)}
+.doc .rule{height:3px;width:62%;margin:14px auto 22px;background:linear-gradient(90deg,transparent,#1F83E1 20%,#1F83E1 80%,transparent)}
 .doc .blue{color:#1668b8;text-align:center;font-weight:700;font-size:28px;line-height:1.5}
 .doc .point{color:#0f4c81;font-weight:700;text-indent:0;margin-top:10px}
 .doc .foot{margin-top:auto;padding-top:24px;text-align:center;font-size:15px}.doc .foot .rule{margin:0 auto 6px}
@@ -75,7 +75,7 @@ export function mount(root) {
   let saved = {}, settings = {}, type = 'request';
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
 
-  const defaults = () => ({ ...TYPES[type], head: true, stamp: true, sig: true, from: '', place: 'تسيرة', date: toDateInput(), ref: '', attach: '', tz: '', kind: 'إعلان',
+  const defaults = () => ({ ...TYPES[type], head: true, stamp: true, sig: true, from: '', place: 'تسيرة', date: toDateInput(), ref: '', attach: '', tz: 'ⵜⴰⵎⵙⵎⵓⵏⵜ ⵏ ⵉⵎⵥⵥⵢⴰⵏⵏ ⵏ ⵜⴰⵙⵙⵉⵔⴰ ⵉ ⵜⵏⴼⵍⵉⵜ', kind: 'إعلان',
     signer: 'رئيس الجمعية', signerName: store.board.find((b) => b.board_position === 'الرئيس')?.full_name || '' });
   const read = () => Object.fromEntries([...form.elements].filter((e) => e.name).map((e) => [e.name, e.type === 'checkbox' ? e.checked : e.value]));
   const fit = () => { if (!view.clientWidth) return; const z = view.clientWidth / 794; paper.style.transform = `scale(${z})`; view.style.height = paper.offsetHeight * z + 'px'; };
