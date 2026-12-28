@@ -1,5 +1,6 @@
 import { sb } from './supabase.js';
 import { $, loadSettings, applyBrand, busy, normalizePhone } from './ui.js';
+loadSettings().then(applyBrand);
 
 const homeFor = async (userId) => {
   const { data: me } = await sb.from('profiles').select('role').eq('id', userId).maybeSingle();
