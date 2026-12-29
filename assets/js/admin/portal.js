@@ -7,6 +7,7 @@ import { mountYearBar, getYears, inYears, registerYears, yearsLabel, yearsFile }
 import { computeScope, memberScope, countExpired, activeMembersNow, addYear } from './scope.js';
 import { expiryOf } from './store.js';
 import { exportXlsx, exportPdf } from './export.js';
+import { mountNav } from './nav.js';
 
 let data = null;
 const arr = (k) => data?.[k] || [];
@@ -281,13 +282,13 @@ export async function mountPortal() {
   const visible = TABS.filter((t) => data.access?.[t.id]);
   if (!visible.length) { $('panels').innerHTML = '<p class="text-center text-slate-500 py-20 font-bold">لا توجد أقسام متاحة للمنخرطين حالياً.</p>'; return; }
 
-  $('tabs').innerHTML = visible.map((t) => `<button data-t="${t.id}" class="tabBtn"><i class="fa-solid ${t.icon}"></i> ${t.label}</button>`).join('');
   $('panels').innerHTML = visible.map((t) => `<section id="panel-${t.id}" class="hidden"></section>`).join('')
     + '<button id="chpw" class="btn bg-slate-100 text-xs mt-6"><i class="fa-solid fa-key"></i> تغيير كلمة المرور</button>';
 
   const mounted = {};
+  const nav = mountNav(visible, (id) => show(id));
   async function show(id) {
-    document.querySelectorAll('.tabBtn').forEach((b) => b.classList.toggle('on', b.dataset.t === id));
+    nav.setActive(id);
     visible.forEach((t) => $('panel-' + t.id).classList.toggle('hidden', t.id !== id));
     try {
       mounted[id] ??= visible.find((t) => t.id === id).mount($('panel-' + id));
@@ -295,7 +296,6 @@ export async function mountPortal() {
     } catch (e) { console.error(e); toast(e.message || 'حدث خطأ', 'err'); }
     history.replaceState(null, '', '#' + id);
   }
-  $('tabs').onclick = (e) => { const b = e.target.closest('.tabBtn'); if (b) show(b.dataset.t); };
   $('chpw').onclick = async () => {
     const password = prompt('كلمة المرور الجديدة (8 أحرف على الأقل)');
     if (!password) return;

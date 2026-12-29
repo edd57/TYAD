@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>لوحة الإدارة - TYAD</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -23,10 +23,14 @@
       <a href="/" class="btn bg-white/15 hover:bg-white/25 text-xs px-3 py-2"><i class="fa-solid fa-house"></i><span class="hidden md:inline">الموقع</span></a>
       <button id="logout" class="btn bg-red-500/80 hover:bg-red-600 text-xs px-3 py-2"><i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">خروج</span></button></div>
   </div>
-  <div class="bg-tyadDark/40 border-t border-white/10"><nav id="tabs" class="max-w-7xl mx-auto px-2 sm:px-6 flex gap-1 overflow-x-auto no-scrollbar"></nav></div>
   <div class="tyad-bar h-1 w-full"></div>
 </header>
-<main id="panels" class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 flex-1"></main>
+<div class="max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-5 flex-1 flex items-start gap-5">
+  <aside id="sidebar" class="hidden lg:flex flex-col w-60 xl:w-64 shrink-0 sticky top-[88px] max-h-[calc(100vh-108px)] overflow-y-auto no-scrollbar bg-white/95 backdrop-blur border border-slate-200/80 rounded-2xl shadow-sm p-2.5"></aside>
+  <main id="panels" class="min-w-0 flex-1 pb-28 lg:pb-6"></main>
+</div>
+<nav id="mobileNav" class="lg:hidden"></nav>
+<div id="moreSheet" class="lg:hidden"></div>
 <div id="printArea" class="hidden"></div>
 <script type="module" src="/assets/js/admin/main.js"></script>
 </body></html>
