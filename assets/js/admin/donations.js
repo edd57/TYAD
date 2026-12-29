@@ -4,7 +4,7 @@ import { exportXlsx, exportPdf } from './export.js';
 import { modal } from './modal.js';
 import { showDonationStatement, regenDonationStatement } from './statements.js';
 import { mountYearBar, inYears, registerYears, yearsLabel, yearsFile, yearsShort } from './years.js';
-import { icon, brandIcon, badge, actBtn, toolBtn, pageHeader, statCards, toolbar, renderDataList, detailModal, loadingState, errorState } from './ds.js';
+import { icon, brandIcon, badge, actBtn, toolBtn, tabTop, tabHead, statStrip, renderDataList, detailModal, loadingState, errorState } from './ds.js';
 
 const ST = { pending: ['في الانتظار', 'orange'], confirmed: ['مؤكد', 'green'], rejected: ['مرفوض', 'red'] };
 export const METHODS = { cash: 'نقداً', bank: 'تحويل بنكي', wire: 'حوالة (Wafacash / …)', cheque: 'شيك', other: 'أخرى' };
@@ -12,13 +12,11 @@ const donateUrl = () => location.origin + '/donate';
 
 export function mount(el, ctx) {
   el.innerHTML = `<div class="space-y-4">
-    <div id="headHost"></div>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="stats"></div>
-    ${toolbar({
-      yearBarId: 'yearBar',
+    ${tabTop({
+      statsId: 'stats',
       searchId: 's',
       searchPlaceholder: 'بحث بالاسم / المادة...',
-      filtersHtml: `<select id="f" class="inp lg:!w-auto">
+      filtersHtml: `<select id="f" class="inp ">
         <option value="">كل الحالات</option>
         <option value="pending">في الانتظار</option>
         <option value="confirmed">مؤكدة</option>
@@ -35,7 +33,7 @@ export function mount(el, ctx) {
 
   const q = (s) => el.querySelector(s);
   let rows = [], loaded = false, sort = { key: 'donated_at', dir: 'desc' };
-  const yearBar = mountYearBar(q('#yearBar'), () => loaded && render());
+  const yearBar = mountYearBar(q('#yearBar'), () => loaded && render(), { compact: true });
   const inFrame = () => rows.filter((r) => inYears(r.donated_at));
 
   const visible = () => {
@@ -112,20 +110,18 @@ export function mount(el, ctx) {
 
   function render() {
     const frame = inFrame(), conf = frame.filter((r) => r.status === 'confirmed'), money = conf.filter((r) => r.kind === 'money');
-    q('#headHost').innerHTML = pageHeader({
+    q('#headHost').innerHTML = tabHead({
       iconName: 'heart-handshake',
       title: 'التبرعات',
-      subtitle: `سجل التبرعات المالية والعينية — الفترة: ${yearsLabel()}`,
       countHtml: badge(`${frame.length} عملية`, 'blue'),
-      actionsHtml: toolBtn('add', { id: 'add', label: 'تسجيل تبرع' }),
+      addHtml: toolBtn('add', { id: 'add', label: 'تسجيل' }),
     });
     q('#add').onclick = () => editor();
 
-    q('#stats').innerHTML = statCards([
-      { label: 'مجموع التبرعات المالية', value: money.reduce((s, r) => s + Number(r.amount), 0) + ' د.م', icon: 'coins', tone: 'green' },
-      { label: 'عدد التبرعات المؤكدة', value: conf.length, icon: 'circle-check', tone: 'blue' },
-      { label: 'تبرعات عينية', value: conf.filter((r) => r.kind === 'in_kind').length, icon: 'gift', tone: 'indigo' },
-      { label: 'في الانتظار', value: frame.filter((r) => r.status === 'pending').length, icon: 'hourglass', tone: 'orange' },
+    q('#stats').innerHTML = statStrip([
+      { label: 'المجموع', value: money.reduce((s, r) => s + Number(r.amount), 0) + ' د.م', icon: 'coins', tone: 'green' },
+      { label: 'المؤكدة', value: conf.length, icon: 'circle-check', tone: 'blue' },
+      { label: 'عينية', value: conf.filter((r) => r.kind === 'in_kind').length, icon: 'gift', tone: 'indigo' },
     ]);
 
     renderDataList(q('#listHost'), {

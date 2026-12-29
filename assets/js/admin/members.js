@@ -8,7 +8,7 @@ import { modal } from './modal.js';
 import { accountModal } from './account.js';
 import { showReceipt, showCard, regenerate } from './documents.js';
 import { exportXlsx, exportPdf } from './export.js';
-import { icon, brandIcon, badge, actBtn, toolBtn, pageHeader, statCards, toolbar, renderDataList, detailModal, loadingState, errorState } from './ds.js';
+import { icon, brandIcon, badge, actBtn, toolBtn, tabTop, tabHead, statStrip, renderDataList, detailModal, loadingState, errorState } from './ds.js';
 
 const FIELDS = ['full_name', 'cin', 'phone', 'birth_info', 'title', 'address', 'join_date', 'fee', 'paid', 'paid_at', 'expires_at', 'board_position', 'pay_method', 'transfer_to', 'transfer_how', 'transfer_date', 'transfer_details'];
 
@@ -32,8 +32,33 @@ export function mount(el, ctx) {
 
   el.innerHTML = `
   <div class="space-y-4">
-    <div id="headHost"></div>
-    <div id="kpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+    ${tabTop({
+      statsId: 'kpis',
+      searchId: 'q',
+      searchPlaceholder: 'بحث بالاسم، الرقم، البطاقة الوطنية، الهاتف...',
+      filtersHtml: `
+        <select id="fPaid" class="inp ">
+          <option value="">كل الحالات</option>
+          <option value="1">مؤدى</option>
+          <option value="0">غير مؤدى أو منتهي</option>
+          <option value="p">في انتظار الأداء</option>
+          <option value="x">إنخراط منتهي</option>
+        </select>
+        <select id="fTitle" class="inp ">
+          <option value="">كل الصفات</option>
+          <option>منخرط</option>
+          <option>عضو</option>
+          <option>عضو شرفي</option>
+        </select>
+        <select id="sortSel" class="inp ">
+          <option value="pay_date:desc">الأحدث أداءً أولاً</option>
+          <option value="pay_date:asc">الأقدم أداءً أولاً</option>
+          <option value="full_name:asc">الاسم (أ ← ي)</option>
+          <option value="member_no:asc">رقم الانخراط (تصاعدي)</option>
+          <option value="member_no:desc">رقم الانخراط (تنازلي)</option>
+        </select>`,
+      actionsHtml: `
+        ${toolBtn('xlsx', { id: 'xlsxBtn' })}
     <div id="pendingBox" class="hidden space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="font-black text-tyadDark text-sm sm:text-base flex items-center gap-2">
@@ -44,33 +69,6 @@ export function mount(el, ctx) {
       </div>
       <div id="pendingList" class="grid gap-3 md:grid-cols-2"></div>
     </div>
-    ${toolbar({
-      yearBarId: 'yearBar',
-      searchId: 'q',
-      searchPlaceholder: 'بحث بالاسم، الرقم، البطاقة الوطنية، الهاتف...',
-      filtersHtml: `
-        <select id="fPaid" class="inp lg:!w-auto">
-          <option value="">كل الحالات</option>
-          <option value="1">مؤدى</option>
-          <option value="0">غير مؤدى أو منتهي</option>
-          <option value="p">في انتظار الأداء</option>
-          <option value="x">إنخراط منتهي</option>
-        </select>
-        <select id="fTitle" class="inp lg:!w-auto">
-          <option value="">كل الصفات</option>
-          <option>منخرط</option>
-          <option>عضو</option>
-          <option>عضو شرفي</option>
-        </select>
-        <select id="sortSel" class="inp lg:!w-auto">
-          <option value="pay_date:desc">الأحدث أداءً أولاً</option>
-          <option value="pay_date:asc">الأقدم أداءً أولاً</option>
-          <option value="full_name:asc">الاسم (أ ← ي)</option>
-          <option value="member_no:asc">رقم الانخراط (تصاعدي)</option>
-          <option value="member_no:desc">رقم الانخراط (تنازلي)</option>
-        </select>`,
-      actionsHtml: `
-        ${toolBtn('xlsx', { id: 'xlsxBtn' })}
         ${toolBtn('pdf', { id: 'pdfBtn' })}
         ${toolBtn('print', { id: 'printBtn' })}
       `,
@@ -79,7 +77,7 @@ export function mount(el, ctx) {
   </div>`;
 
   const q = (s) => el.querySelector(s);
-  const yearBar = mountYearBar(q('#yearBar'), () => loaded && render());
+  const yearBar = mountYearBar(q('#yearBar'), () => loaded && render(), { compact: true });
 
   let loaded = false;
   let scoped = [], info = new Map(), periodIncome = 0;
@@ -207,23 +205,21 @@ export function mount(el, ctx) {
 
   function render() {
     computeScoped();
-    const cnt = (st) => scoped.filter((r) => r.status === st).length, pend = pending();
+    const pend = pending();
 
-    q('#headHost').innerHTML = pageHeader({
+    q('#headHost').innerHTML = tabHead({
       iconName: 'users',
       title: 'المنخرطون',
-      subtitle: `لائحة المنخرطين وطلبات الانخراط — الفترة: ${yearsLabel()}`,
       countHtml: badge(`${scoped.length} سجل`, 'blue'),
-      actionsHtml: ctx.can('members.edit') ? toolBtn('add', { id: 'addBtn', label: 'إضافة منخرط' }) : '',
+      addHtml: ctx.can('members.edit') ? toolBtn('add', { id: 'addBtn', label: 'إضافة' }) : '',
     });
     q('#addBtn')?.addEventListener('click', () => openEditor());
 
-    q('#kpis').innerHTML = statCards([
-      { label: 'إجمالي الإنخراطات', value: scoped.length, icon: 'users', tone: 'dark' },
-      { label: 'إنخراط نشيط', value: activeMembersNow(store.members), icon: 'user-check', tone: 'green' },
-      { label: 'في انتظار الأداء', value: cnt('pending') + pend.length, icon: 'hourglass', tone: 'orange' },
-      { label: 'إنخراط منتهي', value: countExpired(scoped), icon: 'user-x', tone: 'red' },
-      { label: 'مداخيل الإنخراط', value: periodIncome + ' د.م', icon: 'coins', tone: 'indigo' },
+    q('#kpis').innerHTML = statStrip([
+      { label: 'الإجمالي', value: scoped.length, icon: 'users', tone: 'dark' },
+      { label: 'نشيط', value: activeMembersNow(store.members), icon: 'user-check', tone: 'green' },
+      { label: 'منتهي', value: countExpired(scoped), icon: 'user-x', tone: 'red' },
+      { label: 'المداخيل', value: periodIncome + ' د.م', icon: 'coins', tone: 'indigo' },
     ]);
 
     const showPend = canApprove && pend.length > 0;

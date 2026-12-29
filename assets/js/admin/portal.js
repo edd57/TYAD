@@ -8,7 +8,7 @@ import { computeScope, memberScope, countExpired, activeMembersNow, addYear } fr
 import { expiryOf } from './store.js';
 import { exportXlsx, exportPdf } from './export.js';
 import { mountNav } from './nav.js';
-import { icon, badge, actBtn, toolBtn, pageHeader, statCards, toolbar, renderDataList, detailModal, loadingState, errorState, emptyState } from './ds.js';
+import { icon, badge, actBtn, toolBtn, pageHeader, statCards, toolbar, tabTop, tabHead, statStrip, renderDataList, detailModal, loadingState, errorState, emptyState } from './ds.js';
 
 let data = null;
 const arr = (k) => data?.[k] || [];
@@ -99,15 +99,13 @@ function dashboard(el) {
 /* ───────────────────────── members (only fields returned by member_portal) ───────────────────────── */
 function members(el) {
   el.innerHTML = `<div class="space-y-4">
-    <div id="headHost"></div>
-    <div id="kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
-    ${toolbar({
-      yearBarId: 'yearBar',
+    ${tabTop({
+      statsId: 'kpis',
       searchId: 'q',
       searchPlaceholder: 'بحث بالاسم...',
       filtersHtml: `
-        <select id="fTitle" class="inp lg:!w-auto"><option value="">كل الصفات</option><option>منخرط</option><option>عضو</option><option>عضو شرفي</option></select>
-        <select id="sortSel" class="inp lg:!w-auto">
+        <select id="fTitle" class="inp "><option value="">كل الصفات</option><option>منخرط</option><option>عضو</option><option>عضو شرفي</option></select>
+        <select id="sortSel" class="inp ">
           <option value="pay_date:desc">الأحدث أداءً أولاً</option>
           <option value="pay_date:asc">الأقدم أداءً أولاً</option>
           <option value="full_name:asc">الاسم (أ ← ي)</option>
@@ -123,7 +121,7 @@ function members(el) {
   </div>`;
 
   const q = (s) => el.querySelector(s);
-  const yearBar = mountYearBar(q('#yearBar'), () => data && render());
+  const yearBar = mountYearBar(q('#yearBar'), () => data && render(), { compact: true });
   let scoped = [], periodIncome = 0, sort = { key: 'pay_date', dir: 'desc' };
 
   const payDateOf = (r) => (r.status === 'paid' ? r.pay?.paid_at : r.status === 'expired' ? expiryOf(r.m) : r.m.created_at) || '';
@@ -178,18 +176,17 @@ function members(el) {
     scoped = all.filter((r) => !r.superseded);
     periodIncome = all.reduce((s, r) => s + r.amount, 0);
 
-    q('#headHost').innerHTML = pageHeader({
+    q('#headHost').innerHTML = tabHead({
       iconName: 'users',
       title: 'المنخرطون',
-      subtitle: `لائحة المنخرطين — الفترة: ${yearsLabel()}`,
       countHtml: badge(`${scoped.length} سجل`, 'blue'),
     });
 
-    q('#kpis').innerHTML = statCards([
-      { label: 'إجمالي الإنخراطات', value: scoped.length, icon: 'users', tone: 'dark' },
-      { label: 'إنخراط نشيط', value: activeMembersNow(arr('members')), icon: 'user-check', tone: 'green' },
-      { label: 'إنخراط منتهي', value: countExpired(scoped), icon: 'user-x', tone: 'red' },
-      { label: 'مداخيل الإنخراط', value: periodIncome + ' د.م', icon: 'coins', tone: 'indigo' },
+    q('#kpis').innerHTML = statStrip([
+      { label: 'الإجمالي', value: scoped.length, icon: 'users', tone: 'dark' },
+      { label: 'نشيط', value: activeMembersNow(arr('members')), icon: 'user-check', tone: 'green' },
+      { label: 'منتهي', value: countExpired(scoped), icon: 'user-x', tone: 'red' },
+      { label: 'المداخيل', value: periodIncome + ' د.م', icon: 'coins', tone: 'indigo' },
     ]);
 
     const L = filtered();
@@ -261,10 +258,8 @@ function members(el) {
 const METHODS = { cash: 'نقداً', bank: 'تحويل بنكي', wire: 'حوالة (Wafacash / …)', cheque: 'شيك', other: 'أخرى' };
 function donations(el) {
   el.innerHTML = `<div class="space-y-4">
-    <div id="headHost"></div>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="stats"></div>
-    ${toolbar({
-      yearBarId: 'yearBar',
+    ${tabTop({
+      statsId: 'stats',
       searchId: 's',
       searchPlaceholder: 'بحث بالاسم / المادة...',
       actionsHtml: `${toolBtn('xlsx', { id: 'xlsx' })}${toolBtn('pdf', { id: 'pdf' })}`,
@@ -273,7 +268,7 @@ function donations(el) {
   </div>`;
   const q = (s) => el.querySelector(s);
   let sort = { key: 'donated_at', dir: 'desc' };
-  const yearBar = mountYearBar(q('#yearBar'), () => data && render());
+  const yearBar = mountYearBar(q('#yearBar'), () => data && render(), { compact: true });
   const inFrame = () => arr('donations').filter((r) => inYears(r.donated_at));
   const visible = () => {
     const t = q('#s').value.trim().toLowerCase(), dir = sort.dir === 'asc' ? 1 : -1;
@@ -302,11 +297,11 @@ function donations(el) {
   q('#xlsx').onclick = runExport(q('#xlsx'), exportXlsx, spec); q('#pdf').onclick = runExport(q('#pdf'), exportPdf, spec);
   function render() {
     const conf = inFrame(), money = conf.filter((r) => r.kind === 'money');
-    q('#headHost').innerHTML = pageHeader({ iconName: 'heart-handshake', title: 'التبرعات', subtitle: `سجل التبرعات المؤكدة — الفترة: ${yearsLabel()}`, countHtml: badge(`${conf.length} عملية`, 'green') });
-    q('#stats').innerHTML = statCards([
-      { label: 'مجموع التبرعات المالية', value: money.reduce((s, r) => s + Number(r.amount), 0) + ' د.م', icon: 'coins', tone: 'green' },
-      { label: 'عدد التبرعات المؤكدة', value: conf.length, icon: 'circle-check', tone: 'blue' },
-      { label: 'تبرعات عينية', value: conf.filter((r) => r.kind === 'in_kind').length, icon: 'gift', tone: 'indigo' },
+    q('#headHost').innerHTML = tabHead({ iconName: 'heart-handshake', title: 'التبرعات', countHtml: badge(`${conf.length} عملية`, 'green') });
+    q('#stats').innerHTML = statStrip([
+      { label: 'المجموع', value: money.reduce((s, r) => s + Number(r.amount), 0) + ' د.م', icon: 'coins', tone: 'green' },
+      { label: 'المؤكدة', value: conf.length, icon: 'circle-check', tone: 'blue' },
+      { label: 'عينية', value: conf.filter((r) => r.kind === 'in_kind').length, icon: 'gift', tone: 'indigo' },
     ]);
     renderDataList(q('#listHost'), {
       items: visible(),
@@ -325,10 +320,8 @@ function donations(el) {
 /* ───────────────────────── expenses ───────────────────────── */
 function expenses(el) {
   el.innerHTML = `<div class="space-y-4">
-    <div id="headHost"></div>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="stats"></div>
-    ${toolbar({
-      yearBarId: 'yearBar',
+    ${tabTop({
+      statsId: 'stats',
       searchId: 's',
       searchPlaceholder: 'بحث في سبب الصرف / المنفذ...',
       actionsHtml: `${toolBtn('xlsx', { id: 'xlsx' })}${toolBtn('pdf', { id: 'pdf' })}`,
@@ -337,7 +330,7 @@ function expenses(el) {
   </div>`;
   const q = (s) => el.querySelector(s);
   let sort = { key: 'spent_at', dir: 'desc' };
-  const yearBar = mountYearBar(q('#yearBar'), () => data && render());
+  const yearBar = mountYearBar(q('#yearBar'), () => data && render(), { compact: true });
   const inFrame = () => arr('expenses').filter((r) => inYears(r.spent_at));
   const filtered = () => {
     const t = q('#s').value.trim().toLowerCase(), dir = sort.dir === 'asc' ? 1 : -1;
@@ -362,11 +355,11 @@ function expenses(el) {
   ];
   function render() {
     const now = new Date(), frame = inFrame(), month = frame.filter((r) => { const d = new Date(r.spent_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
-    q('#headHost').innerHTML = pageHeader({ iconName: 'arrow-left-right', title: 'المصاريف', subtitle: `سجل النفقات — الفترة: ${yearsLabel()}`, countHtml: badge(`${frame.length} عملية`, 'orange') });
-    q('#stats').innerHTML = statCards([
-      { label: 'مجموع المصاريف', value: sum(frame) + ' د.م', icon: 'coins', tone: 'orange' },
-      { label: 'مصاريف هذا الشهر', value: sum(month) + ' د.م', icon: 'calendar', tone: 'blue' },
-      { label: 'عدد العمليات', value: frame.length, icon: 'file-text', tone: 'dark' },
+    q('#headHost').innerHTML = tabHead({ iconName: 'arrow-left-right', title: 'المصاريف', countHtml: badge(`${frame.length} عملية`, 'orange') });
+    q('#stats').innerHTML = statStrip([
+      { label: 'المجموع', value: sum(frame) + ' د.م', icon: 'coins', tone: 'orange' },
+      { label: 'هذا الشهر', value: sum(month) + ' د.م', icon: 'calendar', tone: 'blue' },
+      { label: 'العمليات', value: frame.length, icon: 'file-text', tone: 'dark' },
     ]);
     renderDataList(q('#listHost'), {
       items: filtered(),

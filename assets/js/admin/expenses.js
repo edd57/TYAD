@@ -4,14 +4,12 @@ import { exportXlsx, exportPdf } from './export.js';
 import { modal } from './modal.js';
 import { showExpenseReport, regenExpenseReport } from './statements.js';
 import { mountYearBar, inYears, registerYears, yearsLabel, yearsFile, yearsShort } from './years.js';
-import { icon, badge, actBtn, toolBtn, pageHeader, statCards, toolbar, renderDataList, detailModal, loadingState, errorState } from './ds.js';
+import { icon, badge, actBtn, toolBtn, tabTop, tabHead, statStrip, renderDataList, detailModal, loadingState, errorState } from './ds.js';
 
 export function mount(el) {
   el.innerHTML = `<div class="space-y-4">
-    <div id="headHost"></div>
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3" id="stats"></div>
-    ${toolbar({
-      yearBarId: 'yearBar',
+    ${tabTop({
+      statsId: 'stats',
       searchId: 's',
       searchPlaceholder: 'بحث في سبب الصرف / المنفذ / التفاصيل...',
       actionsHtml: `
@@ -24,7 +22,7 @@ export function mount(el) {
 
   const q = (s) => el.querySelector(s);
   let rows = [], loaded = false, sort = { key: 'spent_at', dir: 'desc' };
-  const yearBar = mountYearBar(q('#yearBar'), () => loaded && render());
+  const yearBar = mountYearBar(q('#yearBar'), () => loaded && render(), { compact: true });
   const inFrame = () => rows.filter((r) => inYears(r.spent_at));
 
   const filtered = () => {
@@ -65,19 +63,18 @@ export function mount(el) {
     const month = frame.filter((r) => { const d = new Date(r.spent_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
     const sum = (a) => a.reduce((s, r) => s + Number(r.amount), 0);
 
-    q('#headHost').innerHTML = pageHeader({
+    q('#headHost').innerHTML = tabHead({
       iconName: 'arrow-left-right',
       title: 'المصاريف',
-      subtitle: `سجل نفقات الجمعية وتقارير الصرف — الفترة: ${yearsLabel()}`,
       countHtml: badge(`${frame.length} عملية`, 'orange'),
-      actionsHtml: toolBtn('add', { id: 'add', label: 'تسجيل مصروف' }),
+      addHtml: toolBtn('add', { id: 'add', label: 'تسجيل' }),
     });
     q('#add').onclick = () => editor();
 
-    q('#stats').innerHTML = statCards([
-      { label: 'مجموع المصاريف', value: sum(frame) + ' د.م', icon: 'coins', tone: 'orange' },
-      { label: 'مصاريف هذا الشهر', value: sum(month) + ' د.م', icon: 'calendar', tone: 'blue' },
-      { label: 'عدد العمليات', value: frame.length, icon: 'file-text', tone: 'dark' },
+    q('#stats').innerHTML = statStrip([
+      { label: 'المجموع', value: sum(frame) + ' د.م', icon: 'coins', tone: 'orange' },
+      { label: 'هذا الشهر', value: sum(month) + ' د.م', icon: 'calendar', tone: 'blue' },
+      { label: 'العمليات', value: frame.length, icon: 'file-text', tone: 'dark' },
     ]);
 
     renderDataList(q('#listHost'), {

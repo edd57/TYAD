@@ -157,6 +157,66 @@ export function toolbar({ yearBarId = '', searchId = '', searchPlaceholder = 'ب
   </div>`;
 }
 
+/* ───────────────────────── Compact tab header (members / donations / expenses) ─────────────────────────
+ * One card: title + add button, a stats strip, then years + export menu and search + filter toggle. */
+export function tabTop({ statsId, searchPlaceholder = 'بحث...', searchId, filtersHtml = '', actionsHtml = '' }) {
+  const popBtn = (attr, iconName, label) => `<button type="button" ${attr} aria-label="${label}" title="${label}" aria-expanded="false" class="ds-top-btn">${icon(iconName, 'w-5 h-5')}</button>`;
+  return `<div class="card ds-top">
+    <div id="headHost"></div>
+    <div id="${statsId}" class="ds-stats"></div>
+    <div class="ds-top-row">
+      <div id="yearBar" class="min-w-0 flex-1"></div>
+      ${actionsHtml ? `<div class="relative shrink-0">${popBtn('data-export', 'download', 'تصدير ومشاركة')}<div data-export-menu class="ds-export-menu hidden">${actionsHtml}</div></div>` : ''}
+    </div>
+    <div class="ds-top-row">
+      <div class="relative flex-1 min-w-0">
+        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 right-3 text-slate-400">${icon('search', 'w-4 h-4')}</span>
+        <input id="${searchId}" class="inp !pr-9" placeholder="${esc(searchPlaceholder)}" aria-label="${esc(searchPlaceholder)}">
+      </div>
+      ${filtersHtml ? popBtn('data-filter', 'sliders', 'الفلاتر والترتيب') : ''}
+    </div>
+    ${filtersHtml ? `<div data-filter-panel class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2">${filtersHtml}</div>` : ''}
+  </div>`;
+}
+
+export function tabHead({ iconName, title, countHtml = '', addHtml = '' }) {
+  return `<div class="flex items-center gap-2.5">
+    <div class="ds-page-icon">${icon(iconName, 'w-5 h-5')}</div>
+    <h2 class="text-base sm:text-lg font-black text-tyadDark truncate">${esc(title)}</h2>
+    <span class="max-[359px]:hidden">${countHtml}</span>
+    ${addHtml ? `<div class="mr-auto shrink-0">${addHtml}</div>` : ''}
+  </div>`;
+}
+
+export function statStrip(items) {
+  return items.map((k) => `<div class="ds-stat">
+    <p class="ds-stat-label">${esc(k.label)}</p>
+    <p class="ds-stat-value ${(STAT_TONES[k.tone] || STAT_TONES.blue).text}">${esc(k.value)}</p>
+  </div>`).join('');
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const exp = e.target.closest('[data-export]');
+    document.querySelectorAll('[data-export-menu]:not(.hidden)').forEach((m) => {
+      // stays open while an export is preparing, so its spinner remains visible
+      const item = e.target.closest('button');
+      if (!m.contains(e.target) || (item && !item.disabled)) { m.classList.add('hidden'); m.previousElementSibling.setAttribute('aria-expanded', 'false'); if (exp && m.previousElementSibling === exp) exp.dataset.justClosed = '1'; }
+    });
+    if (exp) {
+      if (exp.dataset.justClosed) delete exp.dataset.justClosed;
+      else { exp.nextElementSibling.classList.remove('hidden'); exp.setAttribute('aria-expanded', 'true'); }
+    }
+    const f = e.target.closest('[data-filter]');
+    if (f) f.setAttribute('aria-expanded', String(!f.closest('.ds-top').querySelector('[data-filter-panel]').classList.toggle('hidden')));
+  });
+  // dot on the filter button while a filter differs from its default
+  document.addEventListener('change', (e) => {
+    const panel = e.target.closest?.('[data-filter-panel]');
+    if (panel) panel.closest('.ds-top').querySelector('[data-filter]').classList.toggle('is-active', [...panel.querySelectorAll('select')].some((s) => s.selectedIndex > 0));
+  });
+}
+
 /* ───────────────────────── Empty / Loading / Error States ───────────────────────── */
 export function emptyState({ iconName = 'inbox-empty', title = 'لا توجد نتائج', hint = '', actionHtml = '' } = {}) {
   return `<div class="card !py-12 !px-4 text-center flex flex-col items-center justify-center gap-2">
