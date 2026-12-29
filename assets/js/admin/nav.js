@@ -2,6 +2,7 @@
 // - Desktop (>= lg): sticky right sidebar (RTL inline-start)
 // - Mobile (< lg): iOS Liquid Glass floating bottom tab bar + "المزيد" glass sheet
 import { $ } from '../ui.js';
+import { icon, brandIcon } from './icons.js';
 
 const MOBILE_MAX_DIRECT = 5;
 
@@ -10,8 +11,8 @@ function badgeHtml(key, extraClass = '') {
   return `<span data-badge="${key}" class="hidden bg-red-500 text-white text-[10px] font-black leading-none px-1.5 py-0.5 rounded-full shadow-sm ${extraClass}"></span>`;
 }
 
-function iconClass(t) {
-  return `${t.brand ? 'fa-brands' : 'fa-solid'} ${t.icon}`;
+function renderNavIcon(t, cls = 'w-4 h-4') {
+  return t.brand ? brandIcon(t.icon, 'text-base leading-none') : icon(t.icon, cls);
 }
 
 export function mountNav(visible, onSelect) {
@@ -29,7 +30,7 @@ export function mountNav(visible, onSelect) {
       <nav class="flex flex-col gap-1" aria-label="التنقل الرئيسي">
         ${visible.map((t) => `
           <button type="button" data-t="${t.id}" class="sideBtn">
-            <span class="sideBtn-icon"><i class="${iconClass(t)}"></i></span>
+            <span class="sideBtn-icon">${renderNavIcon(t, 'w-4 h-4')}</span>
             <span class="sideBtn-label truncate">${t.label}</span>
             ${badgeHtml(t.badge, 'mr-auto shrink-0')}
           </button>
@@ -69,7 +70,7 @@ export function mountNav(visible, onSelect) {
           <button type="button" data-t="${t.id}" class="glass-tab" role="tab">
             <span class="glass-tab-pill" aria-hidden="true"></span>
             <span class="glass-tab-icon relative">
-              <i class="${iconClass(t)}"></i>
+              ${renderNavIcon(t, 'w-5 h-5')}
               ${badgeHtml(t.badge, 'glass-badge')}
             </span>
             <span class="glass-tab-label">${t.label}</span>
@@ -79,7 +80,7 @@ export function mountNav(visible, onSelect) {
           <button type="button" data-more class="glass-tab" aria-haspopup="dialog" aria-expanded="false">
             <span class="glass-tab-pill" aria-hidden="true"></span>
             <span class="glass-tab-icon relative">
-              <i class="fa-solid fa-bars"></i>
+              ${icon('menu', 'w-5 h-5')}
               <span data-more-dot class="hidden glass-badge-dot"></span>
             </span>
             <span class="glass-tab-label">المزيد</span>
@@ -111,14 +112,14 @@ export function mountNav(visible, onSelect) {
           <div class="glass-sheet-handle" aria-hidden="true"></div>
           <div class="flex items-center justify-between px-1 pb-3 mb-2 border-b border-slate-900/10">
             <h3 class="font-black text-tyadDark text-sm">أقسام أخرى</h3>
-            <button type="button" data-close class="w-8 h-8 rounded-full bg-slate-900/5 hover:bg-slate-900/10 text-slate-600 flex items-center justify-center transition">
-              <i class="fa-solid fa-xmark text-sm"></i>
+            <button type="button" data-close aria-label="إغلاق" title="إغلاق" class="w-9 h-9 rounded-full bg-slate-900/5 hover:bg-slate-900/10 text-slate-600 flex items-center justify-center transition">
+              ${icon('x', 'w-4 h-4')}
             </button>
           </div>
           <div class="grid grid-cols-2 gap-2.5 max-h-[55vh] overflow-y-auto no-scrollbar pb-1">
             ${overflow.map((t) => `
               <button type="button" data-t="${t.id}" class="glass-sheet-item">
-                <span class="glass-sheet-icon"><i class="${iconClass(t)}"></i></span>
+                <span class="glass-sheet-icon">${renderNavIcon(t, 'w-4 h-4')}</span>
                 <span class="text-xs font-extrabold text-right leading-snug flex-1">${t.label}</span>
                 ${badgeHtml(t.badge, 'shrink-0')}
               </button>

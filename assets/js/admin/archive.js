@@ -2,40 +2,124 @@
 import { sb } from '../supabase.js';
 import { esc, toast, fmtDate, downloadUrl } from '../ui.js';
 import { CATEGORIES } from './archive-save.js';
+import { badge, actBtn, pageHeader, toolbar, renderDataList, detailModal, loadingState, errorState } from './ds.js';
 
 export function mount(el, ctx) {
   const canDelete = ['president', 'site_admin'].includes(ctx.me.role);
   el.innerHTML = `<div class="space-y-4">
-    <div class="card space-y-3"><h2 class="font-black text-tyadDark"><i class="fa-solid fa-box-archive"></i> أرشيف الوثائق</h2>
-      <div id="cats" class="flex flex-wrap gap-2"></div>
-      <div class="flex flex-wrap gap-2"><input id="s" class="inp !w-56" placeholder="بحث في العنوان"><select id="y" class="inp !w-auto"></select></div></div>
-    <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">الوثيقة</th><th class="p-3 hidden sm:table-cell">النوع</th><th class="p-3 hidden sm:table-cell">حفظها</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
+    <div id="headHost"></div>
+    ${toolbar({
+      searchId: 's',
+      searchPlaceholder: 'بحث في عنوان الوثيقة...',
+      filtersHtml: `<select id="y" class="inp lg:!w-auto"></select>`,
+      extraTopHtml: `<div id="cats" class="flex flex-wrap gap-1.5 pb-3 border-b border-slate-100"></div>`,
+    })}
+    <div id="listHost">${loadingState('جارٍ تحميل الأرشيف...')}</div>
+  </div>`;
+
   const q = (s) => el.querySelector(s);
-  let rows = [], cat = '';
+  let rows = [], cat = '', loaded = false, sort = { key: 'doc_date', dir: 'desc' };
   const year = (r) => r.doc_date.slice(0, 4);
 
+  const COLUMNS = [
+    { key: 'doc_date', label: 'التاريخ', sortKey: 'doc_date', nowrap: true, render: (r) => `<span class="text-xs text-slate-500">${fmtDate(r.doc_date)}</span>` },
+    { key: 'title', label: 'الوثيقة', sortKey: 'title', hideOnCard: true, render: (r) => `<div class="font-bold text-tyadDark line-clamp-2 break-words min-w-[10rem]" title="${esc(r.title)}">${esc(r.title)}</div>` },
+    { key: 'category', label: 'النوع', sortKey: 'category', nowrap: true, hideOnCard: true, render: (r) => badge(CATEGORIES[r.category] || r.category, 'blue') },
+    { key: 'created_by', label: 'حفظها', sortKey: 'created_by_name', nowrap: true, render: (r) => `<span class="text-xs text-slate-600">${esc(r.created_by_name || '—')}</span>` },
+  ];
+
+  const renderActions = () => `<div class="inline-flex items-center gap-1">
+    ${actBtn('view', { attrs: 'data-open', title: 'فتح الوثيقة' })}
+    ${actBtn('download', { attrs: 'data-dl', title: 'تحميل الوثيقة' })}
+    ${canDelete ? actBtn('delete', { attrs: 'data-del', title: 'حذف من الأرشيف' }) : ''}
+  </div>`;
+
+  function filtered() {
+    const y = q('#y').value, t = q('#s').value.trim().toLowerCase(), dir = sort.dir === 'asc' ? 1 : -1;
+    return rows
+      .filter((r) => (!y || year(r) === y) && (!cat || r.category === cat) && (!t || r.title.toLowerCase().includes(t)))
+      .sort((a, b) => {
+        const va = String(a[sort.key] || ''), vb = String(b[sort.key] || '');
+        return (va < vb ? -1 : va > vb ? 1 : 0) * dir;
+      });
+  }
+
   function render() {
-    const y = q('#y').value, t = q('#s').value.trim().toLowerCase();
+    const y = q('#y').value;
     const inYear = rows.filter((r) => !y || year(r) === y);
+
+    q('#headHost').innerHTML = pageHeader({
+      iconName: 'archive',
+      title: 'أرشيف الوثائق',
+      subtitle: 'جميع التقارير والوثائق المحفوظة منظمة حسب النوع والسنة',
+      countHtml: badge(`${inYear.length} وثيقة`, 'blue'),
+    });
+
     q('#cats').innerHTML = [['', 'الكل'], ...Object.entries(CATEGORIES).filter(([k]) => rows.some((r) => r.category === k))]
-      .map(([k, l]) => `<button data-c="${k}" class="btn ${k === cat ? 'btn-add' : 'btn-secondary'}">${l} (${inYear.filter((r) => !k || r.category === k).length})</button>`).join('');
-    q('#body').innerHTML = inYear.filter((r) => (!cat || r.category === cat) && (!t || r.title.toLowerCase().includes(t))).map((r) => `<tr data-id="${r.id}">
-      <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${fmtDate(r.doc_date)}</td><td class="p-3 font-bold text-tyadDark w-full"><div class="line-clamp-2 whitespace-normal break-words min-w-[8rem]" title="${esc(r.title)}">${esc(r.title)}</div></td>
-      <td class="p-3 text-xs hidden sm:table-cell">${CATEGORIES[r.category]}</td><td class="p-3 text-xs hidden sm:table-cell">${esc(r.created_by_name || '—')}</td>
-      <td class="p-3 whitespace-nowrap"><button data-open title="فتح" aria-label="فتح" class="px-2 py-1.5 rounded-lg bg-slate-100"><i class="fa-solid fa-eye"></i></button>
-        <button data-dl title="تحميل" aria-label="تحميل" class="px-2 py-1.5 rounded-lg bg-slate-100"><i class="fa-solid fa-download"></i></button>
-        ${canDelete ? '<button data-del title="حذف" aria-label="حذف" class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600"><i class="fa-solid fa-trash"></i></button>' : ''}</td></tr>`).join('')
-      || '<tr><td colspan="5" class="p-10 text-center text-slate-400 font-bold">لا توجد وثائق. بعد إنشاء أي وثيقة اضغط «حفظ في الأرشيف»</td></tr>';
+      .map(([k, l]) => `<button type="button" data-c="${k}" class="btn !py-1.5 !px-3 text-xs ${k === cat ? 'btn-add' : 'btn-secondary'}">${l} (${inYear.filter((r) => !k || r.category === k).length})</button>`).join('');
+
+    renderDataList(q('#listHost'), {
+      items: filtered(),
+      columns: COLUMNS,
+      sort,
+      clickable: true,
+      renderActions,
+      cardHeader: (r) => ({
+        title: esc(r.title),
+        subtitle: fmtDate(r.doc_date),
+        badge: badge(CATEGORIES[r.category] || r.category, 'blue'),
+      }),
+      empty: {
+        iconName: 'archive',
+        title: 'لا توجد وثائق',
+        hint: 'بعد إنشاء أي وثيقة اضغط «حفظ في الأرشيف» لتظهر هنا.',
+      },
+    });
+  }
+
+  async function openDoc(r, isDownload) {
+    const win = !isDownload ? window.open('', '_blank') : null;
+    const { data, error } = await sb.storage.from('archive').createSignedUrl(r.path, 300);
+    if (error) { win?.close(); return toast(error.message, 'err'); }
+    if (win) win.location = data.signedUrl;
+    else downloadUrl(data.signedUrl, `${r.title.replace(/[\\/:*?"<>|]/g, '-')}.${r.path.split('.').pop()}`);
+  }
+
+  function openDetails(r) {
+    const { el: dEl, close } = detailModal({
+      title: esc(r.title),
+      subtitle: fmtDate(r.doc_date),
+      badges: badge(CATEGORIES[r.category] || r.category, 'blue'),
+      sections: [
+        {
+          title: 'معلومات الوثيقة', icon: 'archive',
+          fields: [
+            ['النوع', esc(CATEGORIES[r.category] || r.category)],
+            ['تاريخ الوثيقة', fmtDate(r.doc_date)],
+            ['حفظها', esc(r.created_by_name || '—')],
+          ],
+        },
+      ],
+      footerHtml: `
+        <button type="button" data-open class="btn btn-add flex-1">فتح الوثيقة</button>
+        <button type="button" data-dl class="btn btn-secondary">تحميل</button>
+        <button type="button" data-close class="btn btn-secondary">إغلاق</button>`,
+    });
+    dEl.onclick = (e) => {
+      if (e.target.closest('[data-open]')) { close(); openDoc(r, false); }
+      if (e.target.closest('[data-dl]')) { close(); openDoc(r, true); }
+    };
   }
 
   async function show() {
+    if (!loaded) q('#listHost').innerHTML = loadingState('جارٍ تحميل الأرشيف...');
     let all = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await sb.from('archive_docs').select('*').order('doc_date', { ascending: false }).order('created_at', { ascending: false }).range(from, from + 999);
-      if (error) return toast(error.message, 'err');
+      if (error) { q('#listHost').innerHTML = errorState(error.message, 'data-retry'); return toast(error.message, 'err'); }
       all = all.concat(data); if (data.length < 1000) break;
     }
-    rows = all;
+    rows = all; loaded = true;
     const y = q('#y').value;
     q('#y').innerHTML = '<option value="">كل السنوات</option>' + [...new Set(rows.map(year))].sort().reverse().map((v) => `<option>${v}</option>`).join('');
     q('#y').value = y; if (q('#y').selectedIndex < 0) q('#y').value = '';
@@ -44,10 +128,13 @@ export function mount(el, ctx) {
 
   q('#s').oninput = render; q('#y').onchange = render;
   q('#cats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; render(); } };
-  q('#body').onclick = async (e) => {
-    const b = e.target.closest('button'), r = rows.find((x) => x.id === e.target.closest('tr')?.dataset.id);
-    if (!b || !r) return;
-    if ('del' in b.dataset) {
+  q('#listHost').onclick = async (e) => {
+    if (e.target.closest('[data-retry]')) return show();
+    const sbBtn = e.target.closest('[data-sort]');
+    if (sbBtn) { const k = sbBtn.dataset.sort; sort = { key: k, dir: sort.key === k && sort.dir === 'asc' ? 'desc' : 'asc' }; render(); return; }
+    const holder = e.target.closest('[data-id]'); if (!holder) return;
+    const r = rows.find((x) => x.id === holder.dataset.id); if (!r) return;
+    if (e.target.closest('[data-del]')) {
       if (!confirm('حذف هذه الوثيقة من الأرشيف نهائياً؟')) return;
       const f = await sb.storage.from('archive').remove([r.path]);
       if (f.error) return toast(f.error.message, 'err');
@@ -55,11 +142,9 @@ export function mount(el, ctx) {
       if (error) return toast(error.message, 'err');
       toast('تم الحذف'); return show();
     }
-    const win = 'open' in b.dataset ? window.open('', '_blank') : null;   // opened during the tap, so it is not blocked
-    const { data, error } = await sb.storage.from('archive').createSignedUrl(r.path, 300);
-    if (error) { win?.close(); return toast(error.message, 'err'); }
-    if (win) win.location = data.signedUrl;
-    else downloadUrl(data.signedUrl, `${r.title.replace(/[\\/:*?"<>|]/g, '-')}.${r.path.split('.').pop()}`);
+    if (e.target.closest('[data-open]')) return openDoc(r, false);
+    if (e.target.closest('[data-dl]')) return openDoc(r, true);
+    if (e.target.closest('[data-row]') && !e.target.closest('[data-no-row]')) openDetails(r);
   };
   return { show };
 }

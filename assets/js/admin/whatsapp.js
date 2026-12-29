@@ -1,40 +1,48 @@
 import { esc, toast, upload, waNum, normalizePhone, copyText, busy } from '../ui.js';
 import { store, loadMembers, isActive } from './store.js';
+import { icon, brandIcon, badge, pageHeader, toolbar, emptyState } from './ds.js';
 
-const KEY = 'tyad-wa';   // draft + progress survive the phone reloading the page after a trip to WhatsApp
+const KEY = 'tyad-wa';
 const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 
 export function mount(el) {
   const st = saved(), sel = new Set(st.sel || []), sent = new Set(st.sent || []);
   let people = [], file = null, imgUrl = st.imgUrl || '', uploading = false, job = 0;
+
   el.innerHTML = `
   <div class="space-y-4">
-    <div class="card space-y-3">
+    <div id="headHost"></div>
+    <div class="card !p-4 sm:!p-5 space-y-3">
       <div><label class="lbl" for="waText">نص الرسالة</label>
         <textarea id="waText" rows="5" class="inp" placeholder="السلام عليكم {name}، ..."></textarea>
         <p class="text-xs text-slate-500 mt-1">اكتب <b dir="ltr">{name}</b> ليُعوَّض باسم كل منخرط.</p></div>
       <div><label class="lbl" for="waImg">صورة (اختياري)</label>
         <input id="waImg" type="file" accept="image/*" class="inp">
-        <div id="imgBox" class="hidden mt-2 flex flex-wrap items-center gap-2"><img id="imgPrev" class="h-20 rounded-lg border" alt="">
-          <button id="shareImg" class="btn btn-secondary hidden"><i class="fa-solid fa-share-nodes"></i> مشاركة الصورة نفسها</button>
-          <button id="rmImg" class="btn btn-secondary">إزالة</button></div>
+        <div id="imgBox" class="hidden mt-2 flex flex-wrap items-center gap-2"><img id="imgPrev" class="h-20 rounded-xl border" alt="">
+          <button type="button" id="shareImg" class="btn btn-secondary hidden">${icon('share-2', 'w-4 h-4')}<span>مشاركة الصورة نفسها</span></button>
+          <button type="button" id="rmImg" class="btn btn-secondary">${icon('x', 'w-4 h-4')}<span>إزالة</span></button></div>
         <p class="text-xs text-slate-500 mt-1">في الإرسال واحداً تلو الآخر تُرسل الصورة كرابط داخل الرسالة.</p></div>
     </div>
-    <div class="card space-y-3">
-      <div class="grid sm:grid-cols-3 gap-2"><input id="waQ" class="inp sm:col-span-2" placeholder="بحث بالاسم أو الهاتف">
-        <select id="waF" class="inp"><option value="">كل المنخرطين</option><option value="1">العضوية سارية</option><option value="0">غير مؤدى أو منتهية</option></select></div>
-      <div class="flex flex-wrap gap-2">
-        <button id="selAll" class="btn btn-secondary">تحديد الظاهرين</button>
-        <button id="selNone" class="btn btn-secondary">إلغاء التحديد</button>
-        <button id="copyNums" class="btn btn-secondary"><i class="fa-solid fa-copy"></i> نسخ الأرقام</button>
-        <button id="vcf" class="btn btn-secondary"><i class="fa-solid fa-address-book"></i> تحميل جهات الاتصال</button></div>
-      <button id="next" class="btn w-full bg-tyadGreen text-white"></button>
-      <button id="reset" class="btn btn-secondary w-full">بدء إرسال جديد (مسح علامات الإرسال)</button>
-    </div>
-    <ul id="waList" class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100"></ul>
+    ${toolbar({
+      searchId: 'waQ',
+      searchPlaceholder: 'بحث بالاسم أو الهاتف...',
+      filtersHtml: `<select id="waF" class="inp lg:!w-auto"><option value="">كل المنخرطين</option><option value="1">العضوية سارية</option><option value="0">غير مؤدى أو منتهية</option></select>`,
+      actionsHtml: `
+        <button type="button" id="selAll" class="btn btn-secondary">تحديد الظاهرين</button>
+        <button type="button" id="selNone" class="btn btn-secondary">إلغاء التحديد</button>
+        <button type="button" id="copyNums" class="btn btn-secondary">${icon('copy', 'w-4 h-4')}<span>نسخ الأرقام</span></button>
+        <button type="button" id="vcf" class="btn btn-secondary">${icon('contact', 'w-4 h-4')}<span>جهات الاتصال</span></button>
+      `,
+      extraTopHtml: `<div class="flex flex-col sm:flex-row gap-2 pb-3 border-b border-slate-100">
+        <button type="button" id="next" class="btn flex-1 bg-tyadGreen hover:bg-green-700 text-white"></button>
+        <button type="button" id="reset" class="btn btn-secondary">${icon('rotate-ccw', 'w-4 h-4')}<span>إرسال جديد</span></button>
+      </div>`,
+    })}
+    <div id="waListWrap"></div>
   </div>`;
+
   const q = (s) => el.querySelector(s);
-q('#waText').value = st.text || `السلام عليكم {name}،
+  q('#waText').value = st.text || `السلام عليكم {name}،
 
 اكتب رسالتك هنا.
 
@@ -50,16 +58,35 @@ q('#waText').value = st.text || `السلام عليكم {name}،
   };
 
   function render() {
-    q('#waList').innerHTML = visible().map((p) => `<li class="flex items-center gap-3 px-3 py-2.5">
-      <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"><input type="checkbox" class="w-5 h-5 shrink-0" data-n="${p.num}" ${sel.has(p.num) ? 'checked' : ''}>
-        <span class="min-w-0"><b class="block truncate text-sm text-tyadDark">${esc(p.name)}</b><span dir="ltr" class="text-xs text-slate-500">${esc(p.phone)}</span>
-        ${sent.has(p.num) ? '<span class="text-xs text-tyadGreen font-bold mr-2">تم فتح المحادثة</span>' : ''}</span></label>
-      <button data-send="${p.num}" class="btn bg-tyadGreen text-white shrink-0" aria-label="واتساب ${esc(p.name)}"><i class="fa-brands fa-whatsapp"></i></button></li>`).join('')
-      || '<li class="py-10 text-center text-slate-400 font-bold">لا توجد نتائج</li>';
+    q('#headHost').innerHTML = pageHeader({
+      iconName: 'megaphone',
+      title: 'التواصل عبر واتساب',
+      subtitle: 'إرسال رسائل جماعية منظمة للمنخرطين وتصدير جهات الاتصال',
+      countHtml: badge(`${chosen().length} محدد / ${people.length}`, 'green'),
+    });
+
+    const L = visible();
+    q('#waListWrap').innerHTML = L.length
+      ? `<ul id="waList" class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">${L.map((p) => `
+        <li class="flex items-center gap-3 px-3.5 py-2.5 hover:bg-slate-50 transition">
+          <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer min-h-[44px]">
+            <input type="checkbox" class="w-5 h-5 shrink-0 accent-tyadBlue" data-n="${p.num}" ${sel.has(p.num) ? 'checked' : ''}>
+            <span class="min-w-0">
+              <b class="block truncate text-sm text-tyadDark">${esc(p.name)}</b>
+              <span class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                <span dir="ltr" class="text-xs text-slate-500 font-mono">${esc(p.phone)}</span>
+                ${sent.has(p.num) ? badge('تم فتح المحادثة', 'green') : ''}
+              </span>
+            </span>
+          </label>
+          <button type="button" data-send="${p.num}" class="ds-icon-btn bg-tyadGreen hover:bg-green-700 text-white" title="واتساب ${esc(p.name)}" aria-label="واتساب ${esc(p.name)}">${brandIcon('fa-whatsapp', 'text-base')}</button>
+        </li>`).join('')}</ul>`
+      : emptyState({ iconName: 'users', title: 'لا توجد نتائج مطابقة' });
+
     const left = queue(), total = chosen().length, b = q('#next');
     b.disabled = uploading || !left.length;
     b.innerHTML = uploading ? 'جارٍ رفع الصورة...' : !total ? 'حدد المنخرطين للإرسال' : !left.length ? 'تم فتح كل المحادثات المحددة'
-      : `<i class="fa-brands fa-whatsapp"></i> إرسال إلى ${esc(left[0].name)} (${total - left.length + 1} من ${total})`;
+      : `${brandIcon('fa-whatsapp')}<span>إرسال إلى ${esc(left[0].name)} (${total - left.length + 1} من ${total})</span>`;
   }
 
   function open(p) {
@@ -89,8 +116,8 @@ q('#waText').value = st.text || `السلام عليكم {name}،
   q('#selNone').onclick = () => { sel.clear(); save(); render(); };
   q('#reset').onclick = () => { sent.clear(); save(); render(); };
   q('#next').onclick = () => { const p = queue()[0]; if (p) open(p); };
-  q('#waList').onchange = (e) => { const n = e.target.dataset.n; if (!n) return; e.target.checked ? sel.add(n) : sel.delete(n); save(); render(); };
-  q('#waList').onclick = (e) => { const b = e.target.closest('[data-send]'); if (b) open(people.find((p) => p.num === b.dataset.send)); };
+  q('#waListWrap').onchange = (e) => { const n = e.target.dataset.n; if (!n) return; e.target.checked ? sel.add(n) : sel.delete(n); save(); render(); };
+  q('#waListWrap').onclick = (e) => { const b = e.target.closest('[data-send]'); if (b) open(people.find((p) => p.num === b.dataset.send)); };
 
   const need = () => { const c = chosen(); if (!c.length) toast('حدد المنخرطين أولاً', 'err'); return c; };
   q('#copyNums').onclick = () => { const c = need(); if (c.length) copyText(c.map((p) => '+' + p.num).join('\n')); };
@@ -107,7 +134,7 @@ q('#waText').value = st.text || `السلام عليكم {name}،
     async show() {
       busy(q('#next'), true, 'جارٍ التحميل...');
       await loadMembers();
-      const byNum = new Map();   // one entry per phone number, preferring the active record
+      const byNum = new Map();
       for (const m of store.members) {
         if (m.status !== 'approved' || !m.phone) continue;
         const num = waNum(normalizePhone(m.phone)), active = isActive(m);

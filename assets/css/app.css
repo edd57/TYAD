@@ -16,10 +16,6 @@ body {
     background: linear-gradient(90deg, #1D63B8 0%, #1EA83C 50%, #F37021 100%)
 }
 
-td {
-    text-wrap: nowrap;
-}
-
 .inp {
     width: 100%;
     padding: .6rem .9rem;
@@ -458,3 +454,217 @@ canvas#sigCanvas {
     font-size: .78rem;
 }
 .btn-secondary:hover { background: #e2e8f0; }
+
+/* ─── Shared Design System ─── */
+.ds-page-head {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: .9rem 1rem;
+    box-shadow: 0 1px 2px #0001;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+@media (min-width: 640px) {
+    .ds-page-head {
+        padding: 1rem 1.25rem;
+    }
+}
+
+.ds-page-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: .85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(29, 99, 184, 0.14) 0%, rgba(18, 61, 115, 0.08) 100%);
+    color: #1D63B8;
+}
+
+/* Action buttons: >= 44px tap area on mobile, crisp compact on desktop */
+.ds-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: .75rem;
+    font-size: .85rem;
+    transition: background .15s ease, color .15s ease, transform .12s ease;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.ds-icon-btn:active {
+    transform: scale(0.95);
+}
+
+.ds-btn-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    min-height: 44px;
+    padding: 0 .8rem;
+    border-radius: .75rem;
+    font-size: .78rem;
+    font-weight: 800;
+    transition: background .15s ease, color .15s ease, transform .12s ease;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.ds-btn-sm:active {
+    transform: scale(0.96);
+}
+
+@media (min-width: 1024px) {
+    .ds-icon-btn {
+        min-width: 34px;
+        min-height: 34px;
+        width: 34px;
+        height: 34px;
+        border-radius: .6rem;
+    }
+    .ds-btn-sm {
+        min-height: 34px;
+        padding: 0 .65rem;
+        border-radius: .6rem;
+        font-size: .74rem;
+    }
+}
+
+/* Responsive table (desktop >= 1024px) */
+.ds-table-wrap {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 1px 2px #0001;
+}
+
+.ds-table-scroll {
+    overflow-x: auto;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.ds-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: .82rem;
+    text-align: right;
+}
+
+.ds-th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 800;
+    font-size: .75rem;
+    padding: .7rem .75rem;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+}
+
+.ds-td {
+    padding: .68rem .75rem;
+    border-bottom: 1px solid #f1f5f9;
+    color: #1e293b;
+    vertical-align: middle;
+}
+
+.ds-tr {
+    transition: background .12s ease;
+}
+
+.ds-tr:hover td {
+    background: #f8fafc;
+}
+
+.ds-tr:last-child td {
+    border-bottom: 0;
+}
+
+.ds-group-row td {
+    background: #eff6ff;
+    color: #123D73;
+    font-weight: 900;
+    font-size: .78rem;
+    padding: .45rem .8rem;
+    border-bottom: 1px solid #dbeafe;
+}
+
+/* Mobile stacked record cards (< 1024px) */
+.ds-card-group {
+    font-size: .76rem;
+    font-weight: 900;
+    color: #123D73;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    border-radius: .75rem;
+    padding: .4rem .8rem;
+}
+
+.ds-record-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: .85rem .9rem;
+    box-shadow: 0 1px 2px #0001;
+    display: flex;
+    flex-direction: column;
+    gap: .7rem;
+    transition: transform .12s ease, border-color .15s ease;
+}
+
+.ds-record-card:hover {
+    border-color: #cbd5e1;
+}
+
+.ds-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem .75rem;
+    padding-top: .6rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.ds-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    padding-top: .6rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.ds-spinner {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #1D63B8;
+    animation: ds-spin .7s linear infinite;
+}
+
+@keyframes ds-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media print {
+    #printArea td,
+    #printArea th {
+        white-space: normal;
+        word-break: break-word;
+    }
+}

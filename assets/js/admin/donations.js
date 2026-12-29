@@ -3,63 +3,193 @@ import { esc, toast, fmtDate, waNum, upload, copyText, busy, attachLink, toDateI
 import { exportXlsx, exportPdf } from './export.js';
 import { modal } from './modal.js';
 import { showDonationStatement, regenDonationStatement } from './statements.js';
-import { mountYearBar, getYears, inYears, registerYears, yearsLabel, yearsFile, yearsShort } from './years.js';
+import { mountYearBar, inYears, registerYears, yearsLabel, yearsFile, yearsShort } from './years.js';
+import { icon, brandIcon, badge, actBtn, toolBtn, pageHeader, statCards, toolbar, renderDataList, detailModal, loadingState, errorState } from './ds.js';
 
-const ST = { pending: ['في الانتظار', 'bg-orange-100 text-tyadOrange'], confirmed: ['مؤكد', 'bg-green-100 text-tyadGreen'], rejected: ['مرفوض', 'bg-red-100 text-red-600'] };
+const ST = { pending: ['في الانتظار', 'orange'], confirmed: ['مؤكد', 'green'], rejected: ['مرفوض', 'red'] };
 export const METHODS = { cash: 'نقداً', bank: 'تحويل بنكي', wire: 'حوالة (Wafacash / …)', cheque: 'شيك', other: 'أخرى' };
 const donateUrl = () => location.origin + '/donate';
 
 export function mount(el, ctx) {
   el.innerHTML = `<div class="space-y-4">
+    <div id="headHost"></div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="stats"></div>
-    <div class="card flex flex-wrap items-center justify-between gap-2">
-      <div id="yearBar" class="w-full pb-3 border-b border-slate-100"></div>
-      <div class="flex flex-wrap gap-2"><input id="s" class="inp !w-48" placeholder="بحث بالاسم / المادة"><select id="f" class="inp !w-auto"><option value="">كل الحالات</option><option value="pending">في الانتظار</option><option value="confirmed">مؤكدة</option><option value="rejected">مرفوضة</option></select></div>
-      <div class="flex flex-wrap gap-2"><button id="xlsx" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button><button id="pdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button><button id="share" class="btn btn-secondary"><i class="fa-solid fa-share-nodes"></i> مشاركة رابط التبرعات</button>
-        <button id="add" class="btn btn-add"><i class="fa-solid fa-plus"></i> تسجيل تبرع</button></div></div>
-    <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">المتبرع</th><th class="p-3">التبرع</th><th class="p-3">المصدر</th><th class="p-3">المرفق</th><th class="p-3">الحالة</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
+    ${toolbar({
+      yearBarId: 'yearBar',
+      searchId: 's',
+      searchPlaceholder: 'بحث بالاسم / المادة...',
+      filtersHtml: `<select id="f" class="inp lg:!w-auto">
+        <option value="">كل الحالات</option>
+        <option value="pending">في الانتظار</option>
+        <option value="confirmed">مؤكدة</option>
+        <option value="rejected">مرفوضة</option>
+      </select>`,
+      actionsHtml: `
+        ${toolBtn('xlsx', { id: 'xlsx' })}
+        ${toolBtn('pdf', { id: 'pdf' })}
+        ${toolBtn('share', { id: 'share', label: 'مشاركة الرابط' })}
+      `,
+    })}
+    <div id="listHost">${loadingState('جارٍ تحميل سجل التبرعات...')}</div>
+  </div>`;
+
   const q = (s) => el.querySelector(s);
-  let rows = [];
-  const yearBar = mountYearBar(q('#yearBar'), () => render());
+  let rows = [], loaded = false, sort = { key: 'donated_at', dir: 'desc' };
+  const yearBar = mountYearBar(q('#yearBar'), () => loaded && render());
   const inFrame = () => rows.filter((r) => inYears(r.donated_at));
 
-  const visible = () => { const f = q('#f').value, t = q('#s').value.trim().toLowerCase(); return inFrame().filter((r) => (!f || r.status === f) && (!t || [r.donor_name, r.display_name, r.item].join(' ').toLowerCase().includes(t))); };
-  const spec = () => { const L = visible(), total = L.filter((r) => r.status === 'confirmed' && r.kind === 'money').reduce((s, r) => s + Number(r.amount), 0);
-    return { category: 'donations', archiveTitle: 'سجل التبرعات — ' + yearsShort(), title: 'سجل التبرعات — ' + yearsLabel(), sheet: 'التبرعات', filename: 'donations-' + yearsFile(), rows: L, footer: `مجموع التبرعات المالية  (${yearsLabel()}): ${total} د.م`, columns: [
+  const visible = () => {
+    const f = q('#f').value, t = q('#s').value.trim().toLowerCase(), dir = sort.dir === 'asc' ? 1 : -1;
+    const val = (r, k) => {
+      if (k === 'donor') return r.donor_name || r.display_name || '';
+      if (k === 'amount') return r.kind === 'money' ? Number(r.amount || 0) : -1;
+      if (k === 'method') return METHODS[r.method] || r.method || '';
+      if (k === 'status') return r.status || '';
+      return r.donated_at || '';
+    };
+    return inFrame()
+      .filter((r) => (!f || r.status === f) && (!t || [r.donor_name, r.display_name, r.item].join(' ').toLowerCase().includes(t)))
+      .sort((a, b) => {
+        const va = val(a, sort.key), vb = val(b, sort.key);
+        if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+        if (va < vb) return -1 * dir;
+        if (va > vb) return 1 * dir;
+        return 0;
+      });
+  };
+
+  const COLUMNS = [
+    {
+      key: 'donated_at', label: 'التاريخ', sortKey: 'donated_at', nowrap: true,
+      render: (r) => `<span class="text-xs text-slate-500">${fmtDate(r.donated_at)}</span>`,
+    },
+    {
+      key: 'donor', label: 'المتبرع', sortKey: 'donor', hideOnCard: true,
+      render: (r) => `<div>
+        <b class="text-tyadDark block">${esc(r.donor_name || r.display_name || '—')}</b>
+        <span class="text-[11px] text-slate-400">للعموم: ${esc(r.display_name || 'فاعل خير')}</span>
+        ${r.donor_phone ? `<a class="block text-[11px] text-tyadGreen font-mono" dir="ltr" target="_blank" rel="noopener" href="https://wa.me/${waNum(r.donor_phone)}" data-no-row>${esc(r.donor_phone)}</a>` : ''}
+      </div>`,
+    },
+    {
+      key: 'donation', label: 'التبرع', sortKey: 'amount',
+      render: (r) => r.kind === 'in_kind'
+        ? `<div class="flex flex-wrap items-center gap-1.5">${badge('عيني', 'indigo')}<span class="font-bold text-slate-800">${esc(r.item)}</span></div>`
+        : `<b class="text-tyadGreen">${Number(r.amount)} د.م</b>`,
+    },
+    {
+      key: 'method', label: 'المصدر', sortKey: 'method', nowrap: true,
+      render: (r) => `<span class="text-xs">${METHODS[r.method] || esc(r.method || '—')}</span>`,
+    },
+    {
+      key: 'receipt', label: 'المرفق',
+      render: (r) => attachLink(r.receipt_url),
+    },
+    {
+      key: 'status', label: 'الحالة', sortKey: 'status', nowrap: true, hideOnCard: true,
+      render: (r) => badge(ST[r.status]?.[0] || r.status, ST[r.status]?.[1] || 'slate'),
+    },
+  ];
+
+  const renderActions = (r) => `<div class="inline-flex flex-wrap items-center gap-1 w-full lg:w-auto">
+    ${r.status === 'confirmed' ? actBtn('pdf', { attrs: 'data-stmt', title: 'بيان التبرع (PDF)', iconOnly: false }) : ''}
+    ${r.status !== 'confirmed' ? actBtn('approve', { attrs: 'data-s="confirmed"', title: 'تأكيد التبرع' }) : ''}
+    ${r.status === 'pending' ? actBtn('reject', { attrs: 'data-s="rejected"', title: 'رفض التبرع' }) : ''}
+    ${actBtn('edit', { attrs: 'data-edit' })}
+    ${actBtn('delete', { attrs: 'data-del' })}
+  </div>`;
+
+  const spec = () => {
+    const L = visible(), total = L.filter((r) => r.status === 'confirmed' && r.kind === 'money').reduce((s, r) => s + Number(r.amount), 0);
+    return { category: 'donations', archiveTitle: 'سجل التبرعات — ' + yearsShort(), title: 'سجل التبرعات — ' + yearsLabel(), sheet: 'التبرعات', filename: 'donations-' + yearsFile(), rows: L, footer: `مجموع التبرعات المالية (${yearsLabel()}): ${total} د.م`, columns: [
       { h: 'التاريخ', v: (r) => fmtStamp(r.donated_at) }, { h: 'المتبرع', v: (r) => r.donor_name || r.display_name || '—' },
       { h: 'النوع', v: (r) => (r.kind === 'in_kind' ? 'عيني' : 'مالي') }, { h: 'المبلغ (د.م)', v: (r) => (r.kind === 'money' ? Number(r.amount) : '') }, { h: 'التبرع العيني', v: (r) => r.item || '' },
       { h: 'المصدر', v: (r) => METHODS[r.method] || r.method || '' }, { h: 'الحالة', v: (r) => ST[r.status][0] }, { h: 'التفاصيل', v: (r) => r.details || '' },
-      { h: 'اسم العرض للعموم', v: (r) => r.display_name || 'فاعل خير', pdf: false }, { h: 'الهاتف', v: (r) => r.donor_phone || '', pdf: false }, { h: 'المرفق', v: (r) => (r.receipt_url || '').split('?')[0], pdf: false }] }; };
+      { h: 'اسم العرض للعموم', v: (r) => r.display_name || 'فاعل خير', pdf: false }, { h: 'الهاتف', v: (r) => r.donor_phone || '', pdf: false }, { h: 'المرفق', v: (r) => (r.receipt_url || '').split('?')[0], pdf: false }] };
+  };
   const run = (btn, fn) => async () => { busy(btn, true, 'جارٍ التحضير...'); try { await fn(spec()); } catch (e) { console.error(e); toast('تعذر التصدير: ' + e.message, 'err'); } finally { busy(btn, false); } };
   q('#xlsx').onclick = run(q('#xlsx'), exportXlsx); q('#pdf').onclick = run(q('#pdf'), exportPdf);
+
   function render() {
     const frame = inFrame(), conf = frame.filter((r) => r.status === 'confirmed'), money = conf.filter((r) => r.kind === 'money');
-    q('#stats').innerHTML = [['مجموع التبرعات المالية ', money.reduce((s, r) => s + Number(r.amount), 0) + ' د.م', 'text-tyadGreen'], ['عدد التبرعات المؤكدة', conf.length, 'text-tyadBlue'],
-      ['تبرعات عينية', conf.filter((r) => r.kind === 'in_kind').length, 'text-indigo-600'], ['في الانتظار', frame.filter((r) => r.status === 'pending').length, 'text-tyadOrange']]
-      .map((k) => `<div class="card !p-4"><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[2]} mt-1">${k[1]}</p></div>`).join('');
-    q('#body').innerHTML = visible().map((r) => `<tr data-id="${r.id}">
-      <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${fmtDate(r.donated_at)}</td>
-      <td class="p-3"><b class="text-tyadDark">${esc(r.donor_name || r.display_name || '—')}</b><p class="text-[11px] text-slate-400">يظهر للعموم: ${esc(r.display_name || 'فاعل خير')}</p>
-        ${r.donor_phone ? `<a class="text-[11px] text-tyadGreen" dir="ltr" target="_blank" href="https://wa.me/${waNum(r.donor_phone)}">${esc(r.donor_phone)}</a>` : ''}</td>
-      <td class="p-3">${r.kind === 'in_kind' ? `<span class="bg-indigo-50 text-indigo-600 text-[10px] font-extrabold px-2 py-0.5 rounded-md">عيني</span><p class="font-bold">${esc(r.item)}</p>` : `<b class="text-tyadGreen">${Number(r.amount)} د.م</b>`}</td>
-      <td class="p-3 text-xs">${METHODS[r.method] || esc(r.method || '—')}</td><td class="p-3">${attachLink(r.receipt_url)}</td>
-      <td class="p-3"><span class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg ${ST[r.status][1]}">${ST[r.status][0]}</span></td>
-      <td class="p-3 whitespace-nowrap">${r.status === 'confirmed' ? '<button data-stmt class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600" title="بيان التبرع (PDF)"><i class="fa-solid fa-file-pdf"></i></button>' : ''}
-        ${r.status !== 'confirmed' ? '<button data-s="confirmed" class="px-2 py-1.5 rounded-lg bg-green-50 text-tyadGreen" title="تأكيد"><i class="fa-solid fa-check"></i></button>' : ''}
-        ${r.status === 'pending' ? '<button data-s="rejected" class="px-2 py-1.5 rounded-lg bg-orange-50 text-tyadOrange" title="رفض"><i class="fa-solid fa-ban"></i></button>' : ''}
-        <button data-edit class="px-2 py-1.5 rounded-lg bg-slate-100" title="تعديل"><i class="fa-solid fa-pen"></i></button>
-        <button data-del class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600" title="حذف"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')
-      || '<tr><td colspan="7" class="p-10 text-center text-slate-400 font-bold">لا توجد تبرعات خلال هذه الفترة</td></tr>';
+    q('#headHost').innerHTML = pageHeader({
+      iconName: 'heart-handshake',
+      title: 'التبرعات',
+      subtitle: `سجل التبرعات المالية والعينية — الفترة: ${yearsLabel()}`,
+      countHtml: badge(`${frame.length} عملية`, 'blue'),
+      actionsHtml: toolBtn('add', { id: 'add', label: 'تسجيل تبرع' }),
+    });
+    q('#add').onclick = () => editor();
+
+    q('#stats').innerHTML = statCards([
+      { label: 'مجموع التبرعات المالية', value: money.reduce((s, r) => s + Number(r.amount), 0) + ' د.م', icon: 'coins', tone: 'green' },
+      { label: 'عدد التبرعات المؤكدة', value: conf.length, icon: 'circle-check', tone: 'blue' },
+      { label: 'تبرعات عينية', value: conf.filter((r) => r.kind === 'in_kind').length, icon: 'gift', tone: 'indigo' },
+      { label: 'في الانتظار', value: frame.filter((r) => r.status === 'pending').length, icon: 'hourglass', tone: 'orange' },
+    ]);
+
+    renderDataList(q('#listHost'), {
+      items: visible(),
+      columns: COLUMNS,
+      sort,
+      clickable: true,
+      renderActions,
+      cardHeader: (r) => ({
+        title: esc(r.donor_name || r.display_name || 'فاعل خير'),
+        subtitle: `للعموم: ${esc(r.display_name || 'فاعل خير')}`,
+        badge: badge(ST[r.status]?.[0] || r.status, ST[r.status]?.[1] || 'slate'),
+      }),
+      empty: { iconName: 'heart-handshake', title: 'لا توجد تبرعات خلال هذه الفترة' },
+    });
   }
-  async function show() { const { data, error } = await sb.from('donations').select('*').order('donated_at', { ascending: false }); if (error) return toast(error.message, 'err'); rows = data; registerYears(rows.map((r) => r.donated_at)); yearBar.refresh(); render(); }
+
+  function openDetails(r) {
+    const phone = r.donor_phone ? `<span dir="ltr" class="font-mono">${esc(r.donor_phone)}</span> <a href="https://wa.me/${waNum(r.donor_phone)}" target="_blank" rel="noopener" class="text-tyadGreen inline-flex align-middle mr-1" title="واتساب">${brandIcon('fa-whatsapp', 'text-base')}</a>` : '';
+    const { el: dEl, close } = detailModal({
+      title: esc(r.donor_name || r.display_name || 'فاعل خير'),
+      subtitle: fmtDate(r.donated_at),
+      badges: `${badge(ST[r.status]?.[0] || r.status, ST[r.status]?.[1] || 'slate')}${badge(r.kind === 'in_kind' ? 'عيني' : 'مالي', r.kind === 'in_kind' ? 'indigo' : 'green')}`,
+      sections: [
+        {
+          title: 'تفاصيل التبرع', icon: 'heart-handshake',
+          fields: [
+            ['اسم العرض للعموم', esc(r.display_name || 'فاعل خير')],
+            ['الهاتف', phone],
+            ['القيمة / الوصف', r.kind === 'in_kind' ? esc(r.item) : `<b class="text-tyadGreen">${Number(r.amount)} د.م</b>`],
+            ['المصدر', esc(METHODS[r.method] || r.method || '')],
+            ['المرفق', attachLink(r.receipt_url)],
+            ['تفاصيل إضافية', esc(r.details || ''), true],
+          ],
+        },
+      ],
+      footerHtml: `
+        ${r.status === 'confirmed' ? `<button type="button" data-stmt class="btn btn-pdf">${icon('pdf', 'w-4 h-4')}<span>بيان التبرع (PDF)</span></button>` : ''}
+        <button type="button" data-edit class="btn btn-add flex-1">${icon('square-pen', 'w-4 h-4')}<span>تعديل</span></button>
+        <button type="button" data-close class="btn btn-secondary">إغلاق</button>`,
+    });
+    dEl.onclick = (e) => {
+      if (e.target.closest('[data-stmt]')) { close(); showDonationStatement(r, show); }
+      if (e.target.closest('[data-edit]')) { close(); editor(r.id); }
+    };
+  }
+
+  async function show() {
+    if (!loaded) q('#listHost').innerHTML = loadingState('جارٍ تحميل سجل التبرعات...');
+    const { data, error } = await sb.from('donations').select('*').order('donated_at', { ascending: false });
+    if (error) { q('#listHost').innerHTML = errorState(error.message, 'data-retry'); return toast(error.message, 'err'); }
+    rows = data; loaded = true;
+    registerYears(rows.map((r) => r.donated_at));
+    yearBar.refresh();
+    render();
+  }
   q('#f').onchange = render; q('#s').oninput = render;
 
   q('#share').onclick = () => {
     const text = 'ساهم في دعم أنشطة جمعية شباب تسيرة للتنمية عبر صندوق التبرعات:';
-    const { el: m } = modal(`<h3 class="font-black text-tyadDark mb-3"><i class="fa-solid fa-share-nodes"></i> مشاركة رابط التبرعات</h3>
-      <div class="flex items-center gap-2 bg-slate-100 rounded-xl p-2"><span dir="ltr" class="flex-1 text-xs font-mono break-all">${esc(donateUrl())}</span><button data-copy class="btn btn-add text-xs !py-1.5">نسخ</button></div>
-      <div class="grid grid-cols-2 gap-2 mt-3"><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + donateUrl())}" class="btn bg-tyadGreen text-white"><i class="fa-brands fa-whatsapp"></i> واتساب</a>
-        <button data-native class="btn btn-secondary"><i class="fa-solid fa-share-from-square"></i> مشاركة…</button></div>`, 'max-w-sm');
+    const { el: m } = modal(`<h3 class="font-black text-tyadDark mb-3 flex items-center gap-2">${icon('share-2', 'w-5 h-5 text-tyadBlue')}<span>مشاركة رابط التبرعات</span></h3>
+      <div class="flex items-center gap-2 bg-slate-100 rounded-xl p-2"><span dir="ltr" class="flex-1 text-xs font-mono break-all">${esc(donateUrl())}</span><button type="button" data-copy class="btn btn-add text-xs !py-1.5">نسخ</button></div>
+      <div class="grid grid-cols-2 gap-2 mt-3"><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + donateUrl())}" class="btn bg-tyadGreen text-white">${brandIcon('fa-whatsapp')}<span>واتساب</span></a>
+        <button type="button" data-native class="btn btn-secondary">${icon('share-2', 'w-4 h-4')}<span>مشاركة…</span></button></div>`, 'max-w-sm');
     m.querySelector('[data-copy]').onclick = () => copyText(donateUrl());
     m.querySelector('[data-native]').onclick = () => (navigator.share ? navigator.share({ title: 'صندوق التبرعات', text, url: donateUrl() }).catch(() => {}) : copyText(donateUrl()));
   };
@@ -68,8 +198,10 @@ export function mount(el, ctx) {
     const r = rows.find((x) => x.id === id) || { kind: 'money', method: 'cash', status: 'confirmed', donated_at: new Date().toISOString() };
     const mode = !r.display_name ? 'anon' : r.display_name === r.donor_name ? 'real' : 'alias';
     const { el: m, close } = modal(`<h3 class="font-black text-tyadDark mb-3">${id ? 'تعديل التبرع' : 'تسجيل تبرع'}</h3><div class="space-y-3">
-      <div class="grid grid-cols-2 gap-2"><label class="cursor-pointer"><input type="radio" name="kind" value="money" class="peer sr-only" ${r.kind === 'money' ? 'checked' : ''}><div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-tyadGreen peer-checked:bg-green-50 text-center text-sm font-bold"><i class="fa-solid fa-coins"></i> مبلغ مالي</div></label>
-        <label class="cursor-pointer"><input type="radio" name="kind" value="in_kind" class="peer sr-only" ${r.kind === 'in_kind' ? 'checked' : ''}><div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 text-center text-sm font-bold"><i class="fa-solid fa-gift"></i> تبرع عيني</div></label></div>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="cursor-pointer"><input type="radio" name="kind" value="money" class="peer sr-only" ${r.kind === 'money' ? 'checked' : ''}><div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-tyadGreen peer-checked:bg-green-50 text-center text-sm font-bold flex items-center justify-center gap-1.5">${icon('coins', 'w-4 h-4')}<span>مبلغ مالي</span></div></label>
+        <label class="cursor-pointer"><input type="radio" name="kind" value="in_kind" class="peer sr-only" ${r.kind === 'in_kind' ? 'checked' : ''}><div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 text-center text-sm font-bold flex items-center justify-center gap-1.5">${icon('gift', 'w-4 h-4')}<span>تبرع عيني</span></div></label>
+      </div>
       <div id="rowAmount"><label class="lbl">المبلغ (درهم) *</label><input id="amount" type="number" min="1" class="inp" value="${r.amount ?? ''}"></div>
       <div id="rowItem" class="hidden"><label class="lbl">وصف التبرع العيني * (مثال: 10 أكياس إسمنت)</label><input id="item" class="inp" value="${esc(r.item || '')}"></div>
       <div class="grid grid-cols-2 gap-3"><div><label class="lbl">اسم المتبرع</label><input id="dname" class="inp" value="${esc(r.donor_name || '')}"></div><div><label class="lbl">هاتف المتبرع</label><input id="phone" dir="ltr" class="inp text-right" value="${esc(r.donor_phone || '')}"></div></div>
@@ -102,17 +234,29 @@ export function mount(el, ctx) {
       } catch (e) { toast(e.message, 'err'); busy(btn, false); }
     };
   }
-  q('#add').onclick = () => editor();
-  q('#body').onclick = async (e) => {
-    const id = e.target.closest('tr')?.dataset.id; if (!id) return;
+
+  q('#listHost').onclick = async (e) => {
+    if (e.target.closest('[data-retry]')) return show();
+    const sbBtn = e.target.closest('[data-sort]');
+    if (sbBtn) { const k = sbBtn.dataset.sort; sort = { key: k, dir: sort.key === k && sort.dir === 'asc' ? 'desc' : 'asc' }; render(); return; }
+    const holder = e.target.closest('[data-id]'); if (!holder) return;
+    const id = holder.dataset.id, row = rows.find((x) => x.id === id);
     if (e.target.closest('[data-edit]')) return editor(id);
-    if (e.target.closest('[data-stmt]')) return showDonationStatement(rows.find((x) => x.id === id), show);
-    const s = e.target.closest('[data-s]'); let r;
-    if (s) r = await sb.from('donations').update({ status: s.dataset.s, statement_url: null, statement_img_url: null }).eq('id', id);
-    else if (e.target.closest('[data-del]') && confirm('حذف هذا التبرع؟')) r = await sb.from('donations').delete().eq('id', id);
-    else return;
-    if (r.error) return toast(r.error.message, 'err'); toast('تم'); await show(); ctx.refreshBadges();
-    if (s?.dataset.s === 'confirmed') { await regenDonationStatement(id); await show(); }
+    if (e.target.closest('[data-stmt]')) return showDonationStatement(row, show);
+    const s = e.target.closest('[data-s]');
+    if (s) {
+      const r = await sb.from('donations').update({ status: s.dataset.s, statement_url: null, statement_img_url: null }).eq('id', id);
+      if (r.error) return toast(r.error.message, 'err'); toast('تم'); await show(); ctx.refreshBadges();
+      if (s.dataset.s === 'confirmed') { await regenDonationStatement(id); await show(); }
+      return;
+    }
+    if (e.target.closest('[data-del]')) {
+      if (!confirm('حذف هذا التبرع؟')) return;
+      const r = await sb.from('donations').delete().eq('id', id);
+      if (r.error) return toast(r.error.message, 'err'); toast('تم'); await show(); ctx.refreshBadges();
+      return;
+    }
+    if (e.target.closest('[data-row]') && !e.target.closest('[data-no-row]')) openDetails(row);
   };
   return { show };
 }

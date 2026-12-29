@@ -23,18 +23,18 @@ if (me.role === 'member') {
 }
 
 const TABS = [
-  { id: 'dashboard', icon: 'fa-chart-pie', label: 'إحصائيات عامة', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark', 'donations.manage', 'expenses.manage', 'community.manage', 'audit.view', 'settings.edit'], load: () => import('./dashboard.js') },
-  { id: 'members', icon: 'fa-users', label: 'المنخرطون', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark'], badge: 'requests', load: () => import('./members.js') },
-  { id: 'donations', icon: 'fa-hand-holding-heart', label: 'التبرعات', any: ['donations.manage'], badge: 'donations', load: () => import('./donations.js') },
-  { id: 'expenses', icon: 'fa-money-bill-transfer', label: 'المصاريف', any: ['expenses.manage'], load: () => import('./expenses.js') },
-  { id: 'programs', icon: 'fa-book-open', label: 'البرامج', any: ['operations.manage'], load: () => import('./programs.js') },
-  { id: 'community', icon: 'fa-bullhorn', label: 'الأنشطة والأفكار', any: ['community.manage'], badge: 'ideas', load: () => import('./community.js') },
-  { id: 'letters', icon: 'fa-file-signature', label: 'الوثائق الرسمية', any: ['members.edit', 'community.manage', 'settings.edit'], load: () => import('./letters.js') },
-  { id: 'archive', icon: 'fa-box-archive', label: 'الأرشيف', any: ['members.view', 'members.edit', 'donations.manage', 'expenses.manage', 'community.manage', 'operations.manage', 'settings.edit'], load: () => import('./archive.js') },
+  { id: 'dashboard', icon: 'pie-chart', label: 'إحصائيات عامة', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark', 'donations.manage', 'expenses.manage', 'community.manage', 'audit.view', 'settings.edit'], load: () => import('./dashboard.js') },
+  { id: 'members', icon: 'users', label: 'المنخرطون', any: ['members.view', 'members.edit', 'requests.approve', 'payments.mark'], badge: 'requests', load: () => import('./members.js') },
+  { id: 'donations', icon: 'heart-handshake', label: 'التبرعات', any: ['donations.manage'], badge: 'donations', load: () => import('./donations.js') },
+  { id: 'expenses', icon: 'arrow-left-right', label: 'المصاريف', any: ['expenses.manage'], load: () => import('./expenses.js') },
+  { id: 'programs', icon: 'book-open', label: 'البرامج', any: ['operations.manage'], load: () => import('./programs.js') },
+  { id: 'community', icon: 'megaphone', label: 'الأنشطة والأفكار', any: ['community.manage'], badge: 'ideas', load: () => import('./community.js') },
+  { id: 'letters', icon: 'file-pen', label: 'الوثائق الرسمية', any: ['members.edit', 'community.manage', 'settings.edit'], load: () => import('./letters.js') },
+  { id: 'archive', icon: 'archive', label: 'الأرشيف', any: ['members.view', 'members.edit', 'donations.manage', 'expenses.manage', 'community.manage', 'operations.manage', 'settings.edit'], load: () => import('./archive.js') },
   { id: 'whatsapp', brand: true, icon: 'fa-whatsapp', label: 'التواصل', any: ['members.edit', 'community.manage'], load: () => import('./whatsapp.js') },
-  { id: 'team', icon: 'fa-user-shield', label: 'الحسابات والصلاحيات', president: true, load: () => import('./team.js') },
-  { id: 'settings', icon: 'fa-gear', label: 'الإعدادات', any: ['settings.edit'], load: () => import('./settings.js') },
-  { id: 'audit', icon: 'fa-clock-rotate-left', label: 'سجل العمليات', any: ['audit.view'], load: () => import('./audit.js') },
+  { id: 'team', icon: 'shield-check', label: 'الحسابات والصلاحيات', president: true, load: () => import('./team.js') },
+  { id: 'settings', icon: 'settings', label: 'الإعدادات', any: ['settings.edit'], load: () => import('./settings.js') },
+  { id: 'audit', icon: 'history', label: 'سجل العمليات', any: ['audit.view'], load: () => import('./audit.js') },
 ];
 
 const visible = TABS.filter((t) => (t.president ? me.role === 'president' : t.any.some((p) => can(me, p))));

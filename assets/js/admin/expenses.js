@@ -3,31 +3,135 @@ import { esc, toast, fmtDate, upload, busy, attachLink, toDateInput, fromDateInp
 import { exportXlsx, exportPdf } from './export.js';
 import { modal } from './modal.js';
 import { showExpenseReport, regenExpenseReport } from './statements.js';
-import { mountYearBar, getYears, inYears, registerYears, yearsLabel, yearsFile, yearsShort } from './years.js';
+import { mountYearBar, inYears, registerYears, yearsLabel, yearsFile, yearsShort } from './years.js';
+import { icon, badge, actBtn, toolBtn, pageHeader, statCards, toolbar, renderDataList, detailModal, loadingState, errorState } from './ds.js';
 
 export function mount(el) {
   el.innerHTML = `<div class="space-y-4">
+    <div id="headHost"></div>
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3" id="stats"></div>
-    <div class="card flex flex-wrap items-center justify-between gap-2"><div id="yearBar" class="w-full pb-3 border-b border-slate-100"></div><input id="s" class="inp !w-56" placeholder="بحث في سبب الصرف / المنفذ / التفاصيل">
-      <div class="flex flex-wrap gap-2"><button id="xlsx" class="btn btn-xlsx"><i class="fa-solid fa-file-excel"></i> Excel</button><button id="pdf" class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button><button id="add" class="btn btn-add"><i class="fa-solid fa-plus"></i> تسجيل مصروف</button></div></div>
-    <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">التاريخ</th><th class="p-3">المبلغ</th><th class="p-3">صُرف في</th><th class="p-3">المنفذ</th><th class="p-3">الإثبات</th><th></th></tr></thead><tbody id="body" class="divide-y"></tbody></table></div></div>`;
+    ${toolbar({
+      yearBarId: 'yearBar',
+      searchId: 's',
+      searchPlaceholder: 'بحث في سبب الصرف / المنفذ / التفاصيل...',
+      actionsHtml: `
+        ${toolBtn('xlsx', { id: 'xlsx' })}
+        ${toolBtn('pdf', { id: 'pdf' })}
+      `,
+    })}
+    <div id="listHost">${loadingState('جارٍ تحميل سجل المصاريف...')}</div>
+  </div>`;
+
   const q = (s) => el.querySelector(s);
-  let rows = [];
-  const yearBar = mountYearBar(q('#yearBar'), () => render());
+  let rows = [], loaded = false, sort = { key: 'spent_at', dir: 'desc' };
+  const yearBar = mountYearBar(q('#yearBar'), () => loaded && render());
   const inFrame = () => rows.filter((r) => inYears(r.spent_at));
-  const filtered = () => { const t = q('#s').value.trim().toLowerCase(); return inFrame().filter((r) => !t || [r.purpose, r.spent_by, r.details].join(' ').toLowerCase().includes(t)); };
+
+  const filtered = () => {
+    const t = q('#s').value.trim().toLowerCase(), dir = sort.dir === 'asc' ? 1 : -1;
+    const val = (r, k) => {
+      if (k === 'amount') return Number(r.amount || 0);
+      if (k === 'purpose') return r.purpose || '';
+      if (k === 'spent_by') return r.spent_by || '';
+      return r.spent_at || '';
+    };
+    return inFrame()
+      .filter((r) => !t || [r.purpose, r.spent_by, r.details].join(' ').toLowerCase().includes(t))
+      .sort((a, b) => {
+        const va = val(a, sort.key), vb = val(b, sort.key);
+        if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+        if (va < vb) return -1 * dir;
+        if (va > vb) return 1 * dir;
+        return 0;
+      });
+  };
+
+  const COLUMNS = [
+    { key: 'spent_at', label: 'التاريخ', sortKey: 'spent_at', nowrap: true, render: (r) => `<span class="text-xs text-slate-500">${fmtDate(r.spent_at)}</span>` },
+    { key: 'amount', label: 'المبلغ', sortKey: 'amount', nowrap: true, hideOnCard: true, render: (r) => `<b class="text-tyadOrange">${Number(r.amount)} د.م</b>` },
+    { key: 'purpose', label: 'صُرف في', sortKey: 'purpose', hideOnCard: true, render: (r) => `<span class="font-bold text-tyadDark">${esc(r.purpose)}</span>` },
+    { key: 'spent_by', label: 'المنفذ', sortKey: 'spent_by', nowrap: true, render: (r) => `<span class="text-xs font-bold text-slate-700">${esc(r.spent_by || '—')}</span>` },
+    { key: 'receipt', label: 'الإثبات', render: (r) => attachLink(r.receipt_url) },
+  ];
+
+  const renderActions = () => `<div class="inline-flex flex-wrap items-center gap-1 w-full lg:w-auto">
+    ${actBtn('pdf', { attrs: 'data-report', title: 'تقرير المصروف (PDF)', iconOnly: false })}
+    ${actBtn('edit', { attrs: 'data-edit' })}
+    ${actBtn('delete', { attrs: 'data-del' })}
+  </div>`;
 
   function render() {
-    const now = new Date(), frame = inFrame(), month = frame.filter((r) => { const d = new Date(r.spent_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+    const now = new Date(), frame = inFrame();
+    const month = frame.filter((r) => { const d = new Date(r.spent_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
     const sum = (a) => a.reduce((s, r) => s + Number(r.amount), 0);
-    q('#stats').innerHTML = [['مجموع المصاريف', sum(frame) + ' د.م', 'text-tyadOrange'], ['مصاريف هذا الشهر', sum(month) + ' د.م', 'text-tyadBlue'], ['عدد العمليات', frame.length, 'text-tyadDark']]
-      .map((k) => `<div class="card !p-4"><p class="text-xs text-slate-500 font-bold">${k[0]}</p><p class="text-2xl font-black ${k[2]} mt-1">${k[1]}</p></div>`).join('');
-    q('#body').innerHTML = filtered().map((r) => `<tr data-id="${r.id}"><td class="p-3 text-xs text-slate-500 whitespace-nowrap">${fmtDate(r.spent_at)}</td><td class="p-3 font-black text-tyadOrange whitespace-nowrap">${Number(r.amount)} د.م</td>
-      <td class="p-3 font-bold text-tyadDark">${esc(r.purpose)}</td><td class="p-3 text-xs font-bold text-slate-700 whitespace-nowrap">${esc(r.spent_by || '—')}</td><td class="p-3">${attachLink(r.receipt_url)}</td>
-      <td class="p-3 whitespace-nowrap"><button data-report class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600" title="تقرير المصروف (PDF)"><i class="fa-solid fa-file-pdf"></i></button> <button data-edit class="px-2 py-1.5 rounded-lg bg-slate-100"><i class="fa-solid fa-pen"></i></button> <button data-del class="px-2 py-1.5 rounded-lg bg-red-50 text-red-600"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')
-      || '<tr><td colspan="7" class="p-10 text-center text-slate-400 font-bold">لا توجد مصاريف خلال هذه الفترة</td></tr>';
+
+    q('#headHost').innerHTML = pageHeader({
+      iconName: 'arrow-left-right',
+      title: 'المصاريف',
+      subtitle: `سجل نفقات الجمعية وتقارير الصرف — الفترة: ${yearsLabel()}`,
+      countHtml: badge(`${frame.length} عملية`, 'orange'),
+      actionsHtml: toolBtn('add', { id: 'add', label: 'تسجيل مصروف' }),
+    });
+    q('#add').onclick = () => editor();
+
+    q('#stats').innerHTML = statCards([
+      { label: 'مجموع المصاريف', value: sum(frame) + ' د.م', icon: 'coins', tone: 'orange' },
+      { label: 'مصاريف هذا الشهر', value: sum(month) + ' د.م', icon: 'calendar', tone: 'blue' },
+      { label: 'عدد العمليات', value: frame.length, icon: 'file-text', tone: 'dark' },
+    ]);
+
+    renderDataList(q('#listHost'), {
+      items: filtered(),
+      columns: COLUMNS,
+      sort,
+      clickable: true,
+      renderActions,
+      cardHeader: (r) => ({
+        title: esc(r.purpose),
+        subtitle: fmtDate(r.spent_at),
+        badge: badge(`${Number(r.amount)} د.م`, 'orange'),
+      }),
+      empty: { iconName: 'arrow-left-right', title: 'لا توجد مصاريف خلال هذه الفترة' },
+    });
   }
-  async function show() { const { data, error } = await sb.from('expenses').select('*').order('spent_at', { ascending: false }); if (error) return toast(error.message, 'err'); rows = data; registerYears(rows.map((r) => r.spent_at)); yearBar.refresh(); render(); }
+
+  function openDetails(r) {
+    const { el: dEl, close } = detailModal({
+      title: esc(r.purpose),
+      subtitle: fmtDate(r.spent_at),
+      badges: badge(`${Number(r.amount)} د.م`, 'orange'),
+      sections: [
+        {
+          title: 'تفاصيل المصروف', icon: 'arrow-left-right',
+          fields: [
+            ['المبلغ', `<b class="text-tyadOrange">${Number(r.amount)} د.م</b>`],
+            ['المنفذ', esc(r.spent_by || '')],
+            ['التاريخ', fmtDate(r.spent_at)],
+            ['الإثبات', attachLink(r.receipt_url)],
+            ['التفاصيل', esc(r.details || ''), true],
+          ],
+        },
+      ],
+      footerHtml: `
+        <button type="button" data-report class="btn btn-pdf">${icon('pdf', 'w-4 h-4')}<span>تقرير المصروف (PDF)</span></button>
+        <button type="button" data-edit class="btn btn-add flex-1">${icon('square-pen', 'w-4 h-4')}<span>تعديل</span></button>
+        <button type="button" data-close class="btn btn-secondary">إغلاق</button>`,
+    });
+    dEl.onclick = (e) => {
+      if (e.target.closest('[data-report]')) { close(); showExpenseReport(r, show); }
+      if (e.target.closest('[data-edit]')) { close(); editor(r.id); }
+    };
+  }
+
+  async function show() {
+    if (!loaded) q('#listHost').innerHTML = loadingState('جارٍ تحميل سجل المصاريف...');
+    const { data, error } = await sb.from('expenses').select('*').order('spent_at', { ascending: false });
+    if (error) { q('#listHost').innerHTML = errorState(error.message, 'data-retry'); return toast(error.message, 'err'); }
+    rows = data; loaded = true;
+    registerYears(rows.map((r) => r.spent_at));
+    yearBar.refresh();
+    render();
+  }
   q('#s').oninput = render;
 
   function editor(id) {
@@ -54,17 +158,29 @@ export function mount(el) {
       } catch (e) { toast(e.message, 'err'); busy(btn, false); }
     };
   }
-  q('#add').onclick = () => editor();
-  q('#body').onclick = async (e) => {
-    const id = e.target.closest('tr')?.dataset.id; if (!id) return;
+
+  q('#listHost').onclick = async (e) => {
+    if (e.target.closest('[data-retry]')) return show();
+    const sbBtn = e.target.closest('[data-sort]');
+    if (sbBtn) { const k = sbBtn.dataset.sort; sort = { key: k, dir: sort.key === k && sort.dir === 'asc' ? 'desc' : 'asc' }; render(); return; }
+    const holder = e.target.closest('[data-id]'); if (!holder) return;
+    const id = holder.dataset.id, row = rows.find((x) => x.id === id);
     if (e.target.closest('[data-edit]')) return editor(id);
-    if (e.target.closest('[data-report]')) return showExpenseReport(rows.find((x) => x.id === id), show);
-    if (e.target.closest('[data-del]') && confirm('حذف هذا المصروف؟')) { const { error } = await sb.from('expenses').delete().eq('id', id); error ? toast(error.message, 'err') : show(); }
+    if (e.target.closest('[data-report]')) return showExpenseReport(row, show);
+    if (e.target.closest('[data-del]')) {
+      if (!confirm('حذف هذا المصروف؟')) return;
+      const { error } = await sb.from('expenses').delete().eq('id', id);
+      return error ? toast(error.message, 'err') : show();
+    }
+    if (e.target.closest('[data-row]') && !e.target.closest('[data-no-row]')) openDetails(row);
   };
-  const spec = () => { const L = filtered(), total = L.reduce((s, r) => s + Number(r.amount), 0);
+
+  const spec = () => {
+    const L = filtered(), total = L.reduce((s, r) => s + Number(r.amount), 0);
     return { category: 'expenses', archiveTitle: 'سجل المصاريف — ' + yearsShort(), title: 'سجل المصاريف — ' + yearsLabel(), sheet: 'المصاريف', filename: 'expenses-' + yearsFile(), rows: L, footer: `مجموع المصاريف (${yearsLabel()}): ${total} د.م`, columns: [
       { h: 'التاريخ', v: (r) => fmtStamp(r.spent_at) }, { h: 'المبلغ (د.م)', v: (r) => Number(r.amount) }, { h: 'صُرف في', v: (r) => r.purpose }, { h: 'المنفذ', v: (r) => r.spent_by || '' }, { h: 'التفاصيل', v: (r) => r.details || '' },
-      { h: 'رابط الإثبات', v: (r) => (r.receipt_url || '').split('?')[0], pdf: false }] }; };
+      { h: 'رابط الإثبات', v: (r) => (r.receipt_url || '').split('?')[0], pdf: false }] };
+  };
   const run = (btn, fn) => async () => { busy(btn, true, 'جارٍ التحضير...'); try { await fn(spec()); } catch (e) { console.error(e); toast('تعذر التصدير: ' + e.message, 'err'); } finally { busy(btn, false); } };
   q('#xlsx').onclick = run(q('#xlsx'), exportXlsx); q('#pdf').onclick = run(q('#pdf'), exportPdf);
   return { show };

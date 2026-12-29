@@ -2,6 +2,7 @@
 import { esc, loadScript, loadSettings, toast, busy, fmtDate, toDateInput } from '../ui.js';
 import { loadBoard, store } from './store.js';
 import { saveToArchive } from './archive-save.js';
+import { icon, pageHeader } from './ds.js';
 
 const H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
 const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
@@ -58,18 +59,30 @@ export function mount(root) {
   const area = (k, l, rows) => `<label data-f="${k}" class="block"><span class="lbl">${l}</span><textarea name="${k}" rows="${rows}" class="inp"></textarea></label>`;
   const check = (k, l) => `<label data-f="${k}" class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" name="${k}"> ${l}</label>`;
   if (!document.getElementById('letterCss')) document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${FONT}"><style id="letterCss">${CSS}</style>`);
-  root.innerHTML = `<div class="grid lg:grid-cols-2 gap-4 items-start">
-    <form class="card space-y-3">
-      <div class="flex flex-wrap gap-2">${Object.entries(TYPES).map(([k, t]) => `<button type="button" data-type="${k}" class="btn btn-secondary">${t.label}</button>`).join('')}</div>
-      <div class="flex flex-wrap gap-4">${check('head', 'ترويسة الجمعية')}${check('stamp', 'إضافة الختم')}${check('sig', 'إضافة توقيع الرئيس')}</div>
-      ${area('from', 'المرسل (الاسم، رقم البطاقة، العنوان، الهاتف)', 3)}
-      <div class="grid grid-cols-2 gap-2">${field('place', 'حرر بـ')}<label class="block"><span class="lbl">التاريخ</span><input type="date" name="date" class="inp"></label></div>
-      ${field('tz', 'اسم الجمعية بتيفيناغ (اختياري)')}${field('kind', 'نوع الإعلان (إعلان، بلاغ إخباري...)')}${field('ref', 'العدد (اختياري)')}${field('to', 'المرسل إليه')}${field('subject', 'الموضوع / العنوان')}${field('attach', 'المرفقات (اختياري)')}
-      ${area('body', 'النص (كل سطر فقرة)', 7)}${area('closing', 'الخاتمة', 2)}
-      <div class="grid grid-cols-2 gap-2">${field('signer', 'صفة الموقع')}${field('signerName', 'اسم الموقع')}</div>
-      <div class="flex flex-wrap gap-2"><button type="button" data-pdf class="btn btn-pdf"><i class="fa-solid fa-file-pdf"></i> تحميل PDF</button><button type="button" data-save class="btn btn-add"><i class="fa-solid fa-box-archive"></i> حفظ في الأرشيف</button><button type="button" data-print class="btn btn-print"><i class="fa-solid fa-print"></i> طباعة</button><button type="button" data-reset class="btn btn-secondary">إفراغ النموذج</button></div>
-    </form>
-    <div data-view class="overflow-hidden shadow-lg border border-slate-200 bg-white lg:sticky lg:top-36"><div data-paper style="width:794px;transform-origin:top right"></div></div>
+  root.innerHTML = `<div class="space-y-4">
+    ${pageHeader({
+      iconName: 'file-pen',
+      title: 'الوثائق الرسمية',
+      subtitle: 'تحرير الطلبات والمراسلات والدعوات والإعلانات مع معاينة مباشرة',
+    })}
+    <div class="grid lg:grid-cols-2 gap-4 items-start">
+      <form class="card !p-4 sm:!p-5 space-y-3">
+        <div class="flex flex-wrap gap-2">${Object.entries(TYPES).map(([k, t]) => `<button type="button" data-type="${k}" class="btn btn-secondary">${t.label}</button>`).join('')}</div>
+        <div class="flex flex-wrap gap-4">${check('head', 'ترويسة الجمعية')}${check('stamp', 'إضافة الختم')}${check('sig', 'إضافة توقيع الرئيس')}</div>
+        ${area('from', 'المرسل (الاسم، رقم البطاقة، العنوان، الهاتف)', 3)}
+        <div class="grid grid-cols-2 gap-2">${field('place', 'حرر بـ')}<label class="block"><span class="lbl">التاريخ</span><input type="date" name="date" class="inp"></label></div>
+        ${field('tz', 'اسم الجمعية بتيفيناغ (اختياري)')}${field('kind', 'نوع الإعلان (إعلان، بلاغ إخباري...)')}${field('ref', 'العدد (اختياري)')}${field('to', 'المرسل إليه')}${field('subject', 'الموضوع / العنوان')}${field('attach', 'المرفقات (اختياري)')}
+        ${area('body', 'النص (كل سطر فقرة)', 7)}${area('closing', 'الخاتمة', 2)}
+        <div class="grid grid-cols-2 gap-2">${field('signer', 'صفة الموقع')}${field('signerName', 'اسم الموقع')}</div>
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+          <button type="button" data-pdf class="btn btn-pdf">${icon('pdf', 'w-4 h-4')}<span>تحميل PDF</span></button>
+          <button type="button" data-save class="btn btn-add">${icon('archive', 'w-4 h-4')}<span>حفظ في الأرشيف</span></button>
+          <button type="button" data-print class="btn btn-print">${icon('printer', 'w-4 h-4')}<span>طباعة</span></button>
+          <button type="button" data-reset class="btn btn-secondary">${icon('trash-2', 'w-4 h-4')}<span>إفراغ النموذج</span></button>
+        </div>
+      </form>
+      <div data-view class="overflow-hidden shadow-md rounded-2xl border border-slate-200 bg-white lg:sticky lg:top-24"><div data-paper style="width:794px;transform-origin:top right"></div></div>
+    </div>
   </div>`;
 
   const form = root.querySelector('form'), view = root.querySelector('[data-view]'), paper = root.querySelector('[data-paper]');
@@ -108,7 +121,7 @@ export function mount(root) {
       host.innerHTML = paper.innerHTML; document.body.append(host);
       const c = await window.html2canvas(host.firstElementChild, { scale: 2, useCORS: true, backgroundColor: '#fff' });
       const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-      const k = Math.min(210 / c.width, 297 / c.height);   // long text is shrunk to stay on one page
+      const k = Math.min(210 / c.width, 297 / c.height);
       doc.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', (210 - c.width * k) / 2, 0, c.width * k, c.height * k);
       if (!archive) return doc.save(`${TYPES[type].label}-${form.elements.date.value}.pdf`);
       const d = read(), about = [d.subject || (type === 'notice' ? d.kind : ''), type === 'notice'].filter(Boolean).join(' — ');
@@ -117,7 +130,7 @@ export function mount(root) {
     } catch (e) { console.error(e); toast('تعذر إنشاء الملف', 'err'); }
     finally { host.remove(); busy(btn, false); }
   }
-  function print() {   // separate frame: real text, and long documents continue on a second page
+  function print() {
     const f = document.createElement('iframe');
     f.style.cssText = 'position:fixed;width:0;height:0;border:0';
     f.onload = async () => {
