@@ -81,7 +81,7 @@ export function mount(el, ctx) {
 
   let loaded = false;
   let scoped = [], info = new Map(), periodIncome = 0;
-  let sort = { key: 'pay_date', dir: 'desc' };
+  let sort = { key: 'pay_date', dir: 'asc' };
 
   const computeScoped = () => {
     const all = memberScope(store.members, store.payments, getYears());
