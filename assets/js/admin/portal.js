@@ -479,7 +479,7 @@ export async function mountPortal() {
     + `<button type="button" id="chpw" class="btn btn-secondary mt-6">${icon('key-round', 'w-4 h-4')}<span>تغيير كلمة المرور</span></button>`;
 
   const mounted = {};
-  const nav = mountNav(visible, (id) => show(id));
+  const nav = mountNav(visible, (id) => show(id), { isMember: true });
   async function show(id) {
     nav.setActive(id);
     visible.forEach((t) => $('panel-' + t.id).classList.toggle('hidden', t.id !== id));

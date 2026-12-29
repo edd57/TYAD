@@ -2,6 +2,7 @@
 import { sb } from '../supabase.js';
 import { VAPID_PUBLIC_KEY } from '../config.js';
 import { toast } from '../ui.js';
+import { icon } from './icons.js';
 
 const b64ToBytes = (s) => {
   const raw = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
@@ -18,10 +19,17 @@ const save = (sub) => {
 
 export async function mountPush(btn, onPush) {
   if (!btn || !VAPID_PUBLIC_KEY) return;                      // not configured yet: keep the button hidden
+  const mobileBtn = document.getElementById('pushBtnMobile');
   btn.classList.remove('hidden');
+  mobileBtn?.classList.remove('hidden');
   const paint = (on) => {
-    btn.innerHTML = `<i class="fa-solid ${on ? 'fa-bell' : 'fa-bell-slash'}"></i><span class="hidden sm:inline">${on ? 'الإشعارات مفعلة' : 'تفعيل الإشعارات'}</span>`;
-    btn.classList.toggle('bg-tyadGreen', on); btn.classList.toggle('bg-white/15', !on);
+    const label = on ? 'الإشعارات مفعلة' : 'تفعيل الإشعارات';
+    const ico = icon(on ? 'bell' : 'bell-off', 'w-4 h-4');
+    btn.innerHTML = `<span class="sideBtn-icon ${on ? '!bg-green-50 !text-tyadGreen' : ''}">${ico}</span><span class="sideBtn-label truncate">${label}</span>`;
+    btn.classList.toggle('!text-tyadGreen', on);
+    if (mobileBtn) {
+      mobileBtn.innerHTML = `<span class="glass-sheet-icon ${on ? '!bg-green-500/15 !text-tyadGreen' : ''}">${ico}</span><span class="text-xs font-extrabold text-right flex-1">${label}</span>`;
+    }
   };
   paint(false);
 

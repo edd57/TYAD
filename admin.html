@@ -15,19 +15,14 @@
 </head>
 <body class="min-h-screen flex flex-col">
 <header class="tyad-gradient text-white shadow-lg sticky top-0 z-40">
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
     <div class="flex items-center gap-3 min-w-0"><div data-logo class="w-11 h-11 bg-white rounded-xl p-1 shrink-0 flex items-center justify-center shadow"></div>
       <div class="truncate"><h1 data-assoc-name class="font-black text-sm sm:text-lg truncate"></h1><div class="flex items-center gap-2 text-[11px] text-blue-100"><span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span><span id="who"></span></div></div></div>
-    <div class="flex items-center gap-2 shrink-0">
-      <button id="pushBtn" class="btn bg-white/15 hover:bg-white/25 text-xs px-3 py-2 hidden"></button>
-      <button id="copyLink" title="رابط الانخراط" aria-label="رابط الانخراط" class="btn bg-white/15 hover:bg-white/25 text-xs px-3 py-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="hidden sm:inline">رابط الانخراط</span></button>
-      <a href="/" title="الموقع" aria-label="الموقع" class="btn bg-white/15 hover:bg-white/25 text-xs px-3 py-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="hidden md:inline">الموقع</span></a>
-      <button id="logout" title="خروج" aria-label="خروج" class="btn bg-red-500/80 hover:bg-red-600 text-xs px-3 py-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg><span class="hidden sm:inline">خروج</span></button></div>
   </div>
   <div class="tyad-bar h-1 w-full"></div>
 </header>
 <div class="max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-5 flex-1 flex items-start gap-5">
-  <aside id="sidebar" class="hidden lg:flex flex-col w-60 xl:w-64 shrink-0 sticky top-[88px] max-h-[calc(100vh-108px)] overflow-y-auto no-scrollbar bg-white/95 backdrop-blur border border-slate-200/80 rounded-2xl shadow-sm p-2.5"></aside>
+  <aside id="sidebar" class="hidden lg:flex flex-col w-60 xl:w-64 shrink-0 sticky top-[88px] max-h-[calc(100vh-108px)] bg-white/95 backdrop-blur border border-slate-200/80 rounded-2xl shadow-sm p-2.5"></aside>
   <main id="panels" class="min-w-0 flex-1 pb-28 lg:pb-6"></main>
 </div>
 <nav id="mobileNav" class="lg:hidden"></nav>
