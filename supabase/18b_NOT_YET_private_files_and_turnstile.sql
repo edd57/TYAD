@@ -1,0 +1,64 @@
+-- DO NOT RUN THIS FILE.
+-- It stops on purpose. Private files and Turnstile would break the current website.
+-- The new app has to serve signed links, and the three public forms have to send a captcha token, first.
+-- Running this file does nothing except raise the error below.
+
+do $$ begin
+  raise exception 'Stopped on purpose. Do not apply private storage or Turnstile until the new site is ready. See the comments in this file.';
+end $$;
+
+-- Planned later (not executed):
+--
+-- 3. Private files
+--    Today the uploads bucket is public. These addresses are guessable once a
+--    member id is known, and member ids are public in the board_members view
+--    and in member_portal():
+--      uploads/docs/<member id>/card.png
+--      uploads/docs/<member id>/invoice.png
+--      uploads/docs/<member id>/invoice.pdf
+--      uploads/docs/donations/<id>/statement.pdf and statement.png
+--      uploads/docs/expenses/<id>/report.pdf and report.png
+--      uploads/docs/activities/<id>/report.pdf and report.png
+--    The card image contains the national id number.
+--
+--    Move, do not delete, into a private bucket (or set uploads.public = false)
+--    and keep the same object names:
+--      photos/*            member photos. The home page needs the board ones.
+--      receipts/*          payment proofs. Staff only.
+--      docs/**             generated cards, receipts, statements, reports. Staff,
+--                          and the member himself for his own card, via a signed URL.
+--      activities/*        gallery. Home page needs these too.
+--      branding/*          logo, stamp, signatures. Public pages need the logo.
+--      books/*             covers. Programs staff only.
+--      expenses/*          proofs. Staff only.
+--      broadcast/*         WhatsApp images. Staff only.
+--
+--    Board photos and the logo cannot all become staff-only, or the home page
+--    goes blank. Two workable choices, to confirm before any move:
+--      A. A separate public bucket "public-media" for board photos, activity
+--         galleries and the logo only. Everything else private.
+--      B. Keep those objects in a private bucket and add a public view that
+--         returns a signed URL for board photos, activity photos and the logo.
+--
+--    Columns that store these links today:
+--      members.photo_url, receipt_url, card_url, invoice_img_url, invoice_pdf_url
+--      donations.receipt_url, statement_url, statement_img_url
+--      expenses.receipt_url, report_url, report_img_url
+--      activities.photo_url, photos[], report_url, report_img_url
+--      settings.logo, stamp, signature, president_signature
+--      books.cover_url
+--    After the move, replace stored public URLs with the storage path
+--    (for example photos/<uuid>.jpg). The new app asks the database for a
+--    short-lived signed URL after a permission check. Old public URLs in the
+--    columns can be rewritten with one update once the files have been copied.
+--
+--    Copy order on the test project: copy objects, rewrite one test row,
+--    confirm the new app can show it, then rewrite the rest. Keep the public
+--    copies until the new site is the one visitors use, so rollback is
+--    switching the site back.
+--
+-- 5. Cloudflare Turnstile
+--    Needs a site key in the three forms and a secret checked on the server
+--    (edge function or a database http call). Not compatible with the current
+--    pages. Ask for the two keys before phase 7 (public pages).
+--    The rate limits in 18_security_now.sql stay either way.
