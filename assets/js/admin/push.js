@@ -25,8 +25,9 @@ export async function mountPush(btn, onPush) {
   const paint = (on) => {
     const label = on ? 'الإشعارات مفعلة' : 'تفعيل الإشعارات';
     const ico = icon(on ? 'bell' : 'bell-off', 'w-4 h-4');
-    btn.innerHTML = `<span class="sideBtn-icon ${on ? '!bg-green-50 !text-tyadGreen' : ''}">${ico}</span><span class="sideBtn-label truncate">${label}</span>`;
-    btn.classList.toggle('!text-tyadGreen', on);
+    btn.innerHTML = `${ico}<span>${label}</span>`;
+    btn.classList.toggle('bg-tyadGreen', on);
+    btn.classList.toggle('bg-white/15', !on);
     if (mobileBtn) {
       mobileBtn.innerHTML = `<span class="glass-sheet-icon ${on ? '!bg-green-500/15 !text-tyadGreen' : ''}">${ico}</span><span class="text-xs font-extrabold text-right flex-1">${label}</span>`;
     }

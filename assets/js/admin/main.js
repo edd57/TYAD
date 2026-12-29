@@ -1,5 +1,5 @@
 import { sb } from '../supabase.js';
-import { $, toast, loadSettings, applyBrand } from '../ui.js';
+import { $, toast, loadSettings, applyBrand, copyText } from '../ui.js';
 import { ROLES, can } from './permissions.js';
 import { mountNav } from './nav.js';
 
@@ -12,9 +12,11 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.replace('/
 
 applyBrand(await loadSettings());
 $('who').textContent = `${me.full_name || me.email} • ${ROLES[me.role]?.label || me.role}`;
+$('copyLink').onclick = () => copyText(location.origin + '/register');
 
 if (me.role === 'member') {
   $('who').textContent = me.full_name;
+  $('copyLink').remove();
   await (await import('./portal.js')).mountPortal();
   await new Promise(() => {});
 }

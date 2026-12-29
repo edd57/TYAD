@@ -37,18 +37,7 @@ export function mountNav(visible, onSelect, { isMember = false } = {}) {
           </button>
         `).join('')}
       </nav>
-      <div class="mt-2 pt-2.5 border-t border-slate-100 flex flex-col gap-1 shrink-0" aria-label="إجراءات الحساب">
-        ${!isMember ? `
-          <button type="button" id="pushBtn" class="sideBtn hidden" title="الإشعارات" aria-label="الإشعارات"></button>
-          <button type="button" data-action="copyLink" class="sideBtn" title="نسخ رابط الانخراط" aria-label="رابط الانخراط">
-            <span class="sideBtn-icon">${icon('link', 'w-4 h-4')}</span>
-            <span class="sideBtn-label truncate">رابط الانخراط</span>
-          </button>
-        ` : ''}
-        <a href="/" class="sideBtn" title="العودة إلى الموقع" aria-label="الموقع">
-          <span class="sideBtn-icon">${icon('home', 'w-4 h-4')}</span>
-          <span class="sideBtn-label truncate">الموقع</span>
-        </a>
+      <div class="mt-2 pt-2.5 border-t border-slate-100 flex flex-col gap-1 shrink-0" aria-label="تسجيل الخروج">
         <button type="button" data-action="logout" class="sideBtn !text-red-600 hover:!bg-red-50" title="تسجيل الخروج" aria-label="تسجيل الخروج">
           <span class="sideBtn-icon !bg-red-50 !text-red-600">${icon('log-out', 'w-4 h-4')}</span>
           <span class="sideBtn-label truncate">تسجيل الخروج</span>
