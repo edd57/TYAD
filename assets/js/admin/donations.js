@@ -89,7 +89,7 @@ export function mount(el, ctx) {
     },
   ];
 
-  const renderActions = (r) => `<div class="inline-flex flex-wrap items-center gap-1 w-full lg:w-auto">
+  const renderActions = (r) => `<div class="inline-flex flex-wrap items-center gap-1 w-full lg:w-auto flex-nowrap">
     ${r.status === 'confirmed' ? actBtn('pdf', { attrs: 'data-stmt', title: 'بيان التبرع (PDF)', iconOnly: false }) : ''}
     ${r.status !== 'confirmed' ? actBtn('approve', { attrs: 'data-s="confirmed"', title: 'تأكيد التبرع' }) : ''}
     ${r.status === 'pending' ? actBtn('reject', { attrs: 'data-s="rejected"', title: 'رفض التبرع' }) : ''}

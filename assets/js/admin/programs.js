@@ -103,7 +103,7 @@ export function mount(el) {
   const renderActions = (item, mode) => {
     const ic = mode === 'card' ? false : true;
     if (view === 'loans') {
-      return `<div class="inline-flex flex-wrap items-center gap-1 w-full lg:w-auto">
+      return `<div class="inline-flex flex-wrap items-center gap-1 w-full lg:w-auto flex-nowrap">
         ${actBtn('return', { attrs: 'data-return', title: 'تسجيل الإرجاع', iconOnly: ic })}
         ${actBtn('pdf', { attrs: 'data-receipt', title: 'وصل الاستلام (PDF)', iconOnly: false })}
         ${actBtn('delete', { attrs: 'data-del' })}

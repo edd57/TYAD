@@ -29,7 +29,7 @@ export const ACTIONS = {
   view:     { icon: 'eye',              label: 'عرض',         title: 'عرض التفاصيل', cls: 'bg-slate-100 text-slate-700 hover:bg-slate-200' },
   edit:     { icon: 'square-pen',       label: 'تعديل',       title: 'تعديل',        cls: 'bg-blue-50 text-tyadBlue hover:bg-blue-100' },
   delete:   { icon: 'trash-2',          label: 'حذف',         title: 'حذف',          cls: 'bg-red-50 text-red-600 hover:bg-red-100' },
-  pdf:      { icon: 'pdf',              label: 'PDF',         title: 'تصدير PDF',    cls: 'bg-red-50 text-red-600 hover:bg-red-100' },
+  pdf:      { icon: 'pdf',              label: '',            title: 'تصدير PDF',    cls: 'bg-red-50 text-red-600 hover:bg-red-100' },
   xlsx:     { icon: 'file-spreadsheet', label: 'Excel',       title: 'تصدير Excel',  cls: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
   print:    { icon: 'printer',          label: 'طباعة',       title: 'طباعة',        cls: 'bg-slate-100 text-slate-700 hover:bg-slate-200' },
   download: { icon: 'download',         label: 'تحميل',       title: 'تحميل',        cls: 'bg-slate-100 text-slate-700 hover:bg-slate-200' },

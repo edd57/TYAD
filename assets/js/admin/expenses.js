@@ -52,7 +52,7 @@ export function mount(el) {
     { key: 'receipt', label: 'الإثبات', render: (r) => attachLink(r.receipt_url) },
   ];
 
-  const renderActions = () => `<div class="inline-flex flex-wrap items-center gap-1 w-full lg:w-auto">
+  const renderActions = () => `<div class="inline-flex flex-wrap items-center gap-1 w-full lg:w-auto flex-nowrap">
     ${actBtn('pdf', { attrs: 'data-report', title: 'تقرير المصروف (PDF)', iconOnly: false })}
     ${actBtn('edit', { attrs: 'data-edit' })}
     ${actBtn('delete', { attrs: 'data-del' })}
