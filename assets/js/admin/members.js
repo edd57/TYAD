@@ -51,8 +51,8 @@ export function mount(el, ctx) {
           <option>عضو شرفي</option>
         </select>
         <select id="sortSel" class="inp ">
-          <option value="pay_date:desc">الأحدث أداءً أولاً</option>
           <option value="pay_date:asc">الأقدم أداءً أولاً</option>
+          <option value="pay_date:desc">الأحدث أداءً أولاً</option>
           <option value="full_name:asc">الاسم (أ ← ي)</option>
           <option value="member_no:asc">رقم الانخراط (تصاعدي)</option>
           <option value="member_no:desc">رقم الانخراط (تنازلي)</option>
@@ -147,12 +147,8 @@ export function mount(el, ctx) {
       render: (r) => `<span class="font-mono text-xs font-bold text-slate-600" dir="ltr">${code(r.m)}</span>`,
     },
     {
-      key: 'cin', label: 'CIN', sortKey: 'cin', nowrap: true,
-      render: (r) => r.m.cin ? `<span class="font-mono text-xs text-slate-700" dir="ltr">${esc(r.m.cin)}</span>` : '<span class="text-slate-300">—</span>',
-    },
-    {
-      key: 'phone', label: 'الهاتف', sortKey: 'phone', nowrap: true,
-      render: (r) => r.m.phone ? `<span class="font-mono text-xs text-slate-700" dir="ltr">${esc(r.m.phone)}</span>` : '<span class="text-slate-300">—</span>',
+      key: 'amount', label: 'مبلغ الانخراط', sortKey: 'amount', nowrap: true,
+      render: (r) => r.amount ? `<span class="font-black text-tyadGreen text-xs">${r.amount} د.م</span>` : '<span class="text-slate-300">—</span>',
     },
     {
       key: 'title', label: 'الصفة', sortKey: 'title', nowrap: true,
@@ -167,20 +163,12 @@ export function mount(el, ctx) {
       render: (r) => `<span class="text-xs text-slate-600">${dt(r.m.join_date || r.m.created_at) || '—'}</span>`,
     },
     {
-      key: 'status', label: 'حالة الأداء', sortKey: 'status', nowrap: true, hideOnCard: true,
-      render: (r) => memberBadge(r),
-    },
-    {
-      key: 'pay_date', label: 'تاريخ الأداء', sortKey: 'pay_date', nowrap: true,
-      render: (r) => r.pay?.paid_at ? `<span class="text-xs text-slate-600">${fmtDate(r.pay.paid_at)}</span>` : '<span class="text-slate-300">—</span>',
-    },
-    {
       key: 'expiry_date', label: 'تاريخ الانتهاء', sortKey: 'expiry_date', nowrap: true,
       render: (r) => { const d = expiryDateOf(r); return d ? `<span class="text-xs ${r.expiredNow ? 'text-red-600 font-bold' : 'text-slate-600'}">${fmtDate(d)}</span>` : '<span class="text-slate-300">—</span>'; },
     },
     {
-      key: 'amount', label: 'المبلغ', sortKey: 'amount', nowrap: true,
-      render: (r) => r.amount ? `<span class="font-black text-tyadGreen text-xs">${r.amount} د.م</span>` : '<span class="text-slate-300">—</span>',
+      key: 'status', label: 'حالة الأداء', sortKey: 'status', nowrap: true, hideOnCard: true,
+      render: (r) => memberBadge(r),
     },
   ];
 
