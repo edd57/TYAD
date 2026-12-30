@@ -83,11 +83,15 @@ export function manageSectors(ctx) {
 
   function edit(sector) {
     const ring = sector.outline.map((p) => [...p]);
+    const past = []; // earlier shapes, for undo
+    let picked = null;
     const { el: w, close: done } = modal(`<h3 class="font-black text-tyadDark mb-2">حدود الحي</h3>
       <div class="space-y-3"><div><label class="lbl">الاسم</label><input id="eName" class="inp" maxlength="60" value="${esc(sector.name)}"></div>
-      <p class="text-xs text-slate-500 font-bold">اضغط على الخريطة على أركان الحي بالترتيب (3 نقاط على الأقل)</p>
+      <p class="text-xs text-slate-500 font-bold">اضغط على الخريطة لإضافة أي عدد من النقاط بالترتيب. اسحب نقطة لتحريكها، واسحب علامة + لإضافة نقطة بين اثنتين، واضغط على نقطة لتحديدها ثم حذفها.</p>
       <div id="eMap" dir="ltr" class="h-80 rounded-xl relative z-0" style="isolation:isolate"></div>
-      <div class="flex gap-2"><button id="eUndo" class="btn bg-slate-100 text-xs flex-1">تراجع عن آخر نقطة</button><button id="eClear" class="btn bg-slate-100 text-xs flex-1">مسح الحدود</button></div>
+      <p id="eCount" class="text-xs font-black text-tyadDark"></p>
+      <button id="eDel" class="btn bg-red-50 text-red-600 text-xs w-full" disabled>حذف النقطة المحددة</button>
+      <div class="flex gap-2"><button id="eUndo" class="btn bg-slate-100 text-xs flex-1">تراجع</button><button id="eClear" class="btn bg-slate-100 text-xs flex-1">مسح الحدود</button></div>
       <button id="eSave" class="btn btn-add w-full">حفظ</button></div>`, 'max-w-xl');
     const f = (s) => w.querySelector(s), L = ctx.L;
     w.parentElement.addEventListener('mousedown', (e) => { if (e.target === w.parentElement) e.stopImmediatePropagation(); }, true);
@@ -96,14 +100,42 @@ export function manageSectors(ctx) {
       drawSectors(L, map, ctx.sectors(), sector.id);
       ctx.households().filter((h) => h.lat != null).forEach((h) => L.circleMarker([h.lat, h.lng], { radius: 4, color: '#fff', weight: 1, fillColor: '#F37021', fillOpacity: 1, interactive: false }).addTo(map));
       const own = L.layerGroup().addTo(map);
-      const paint = () => {
-        own.clearLayers();
-        if (ring.length > 1) L.polygon(ring, { color: '#F37021', weight: 3, interactive: false }).addTo(own);
-        ring.forEach((p) => L.circleMarker(p, { radius: 5, color: '#F37021', fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(own));
+      let paint;
+      map.doubleClickZoom.disable(); // two quick taps are two points, not a zoom
+      let line;
+      const remember = () => past.push(ring.map((p) => [...p]));
+      // a large invisible touch area around a small dot
+      const handle = (p, html) => L.marker(p, { draggable: true, icon: L.divIcon({ className: '', iconSize: [32, 32], iconAnchor: [16, 16],
+        html: `<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center">${html}</div>` }) }).addTo(own);
+      const dot = (on) => `<span style="width:16px;height:16px;border-radius:50%;border:3px solid #F37021;background:${on ? '#F37021' : '#fff'}"></span>`;
+      const plus = '<span style="width:16px;height:16px;border-radius:50%;background:#F37021;color:#fff;opacity:.75;font:bold 14px/15px sans-serif;text-align:center">+</span>';
+      // move a point while dragging: only the outline is redrawn, so the dragged handle stays alive
+      const drag = (h, i, begin) => {
+        h.on('dragstart', () => { remember(); begin?.(); picked = i; });
+        h.on('drag', () => { const at = h.getLatLng(); ring[i] = [at.lat, at.lng]; line.setLatLngs(ring); });
+        h.on('dragend', () => paint());
       };
-      map.on('click', (e) => { ring.push([e.latlng.lat, e.latlng.lng]); paint(); });
-      f('#eUndo').onclick = () => { ring.pop(); paint(); };
-      f('#eClear').onclick = () => { ring.length = 0; paint(); };
+      paint = () => {
+        own.clearLayers();
+        line = L.polygon(ring, { color: '#F37021', weight: 3, interactive: false }).addTo(own);
+        ring.forEach((p, i) => {
+          const h = handle(p, dot(i === picked));
+          h.on('click', () => { picked = picked === i ? null : i; paint(); });
+          drag(h, i);
+        });
+        if (ring.length > 2) ring.forEach((p, i) => {
+          const next = ring[(i + 1) % ring.length], mid = [(p[0] + next[0]) / 2, (p[1] + next[1]) / 2];
+          const h = handle(mid, plus), add = () => ring.splice(i + 1, 0, [...mid]);
+          h.on('click', () => { remember(); add(); picked = i + 1; paint(); });
+          drag(h, i + 1, add);
+        });
+        f('#eCount').textContent = `عدد النقاط: ${ring.length}`;
+        f('#eDel').disabled = picked == null;
+      };
+      map.on('click', (e) => { remember(); ring.push([e.latlng.lat, e.latlng.lng]); picked = null; paint(); });
+      f('#eDel').onclick = () => { if (picked == null) return; remember(); ring.splice(picked, 1); picked = null; paint(); };
+      f('#eUndo').onclick = () => { const old = past.pop(); if (!old) return; ring.splice(0, ring.length, ...old); picked = null; paint(); };
+      f('#eClear').onclick = () => { if (!ring.length) return; remember(); ring.length = 0; picked = null; paint(); };
       setTimeout(() => { map.invalidateSize(); if (ring.length > 1) map.fitBounds(ring, { padding: [30, 30] }); paint(); }, 50);
     }
     f('#eSave').onclick = async () => {
