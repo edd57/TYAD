@@ -59,7 +59,7 @@ export function mount(el) {
       <button id="cSectors" class="btn bg-slate-100 hidden">الأحياء</button>
       <button id="cAdd" class="btn btn-add">${icon('plus', 'w-4 h-4')}<span>أسرة جديدة</span></button>
     </div>
-    <div class="card !p-2 flex flex-col items-center gap-1.5">
+    <div class="card !p-2 flex flex-col items-center gap-1.5 map-touch">
       <div id="cMap" dir="ltr" class="w-full h-[60vh] rounded-xl relative z-0" style="isolation:isolate"></div>
       <small class="hidden [@media(pointer:coarse)]:block text-slate-500 mb-2">اضغط مطولاً على أي نقطة لإضافة أسرة</small>
     </div>
@@ -157,7 +157,7 @@ export function mount(el) {
         try { view = JSON.parse(localStorage.getItem('tyad_census_view')) || view; } catch {}
         map = baseMap(L, q('#cMap'), view); pins = L.layerGroup().addTo(map);
         // long press on touch screens, right click on a computer
-        map.on('contextmenu', (e) => editor({ lat: e.latlng.lat, lng: e.latlng.lng }));
+        map.on('contextmenu', (e) => { window.getSelection()?.removeAllRanges(); editor({ lat: e.latlng.lat, lng: e.latlng.lng }); });
         map.on('moveend', () => { try { localStorage.setItem('tyad_census_view', JSON.stringify({ c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom() })); } catch {} });
       } catch { q('#cMap').innerHTML = '<p class="text-center text-slate-500 font-bold py-20">تعذر تحميل الخريطة. تحقق من الاتصال</p>'; }
     }
