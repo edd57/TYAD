@@ -50,11 +50,13 @@ export function mount(el) {
   const held = (sid) => loans.filter((l) => l.student_id === sid).reduce((s, l) => s + out(l), 0);
   const titles = (l) => l.book_loan_items.map((i) => `${i.books.title}${i.qty > 1 ? ' ×' + i.qty : ''}`).join('، ');
 
+  const enrolled = () => students.filter((s) => s.person_id && s.active);
+
   function filtered() {
     const t = q('#s').value.trim().toLowerCase(), has = (...a) => !t || a.join(' ').toLowerCase().includes(t);
     let list;
     if (view === 'books') list = books.filter((b) => has(b.title, b.subject, b.grade));
-    else if (view === 'students') list = students.filter((s) => has(s.full_name, s.massar_id, s.school, s.grade));
+    else if (view === 'students') list = enrolled().filter((s) => has(s.full_name, s.massar_id, s.school, s.grade));
     else list = loans.filter((l) => (!q('#f').value || status(l) === q('#f').value) && has(l.students.full_name, l.students.massar_id, titles(l), l.receipt_no));
 
     if (!sort.key) return list;
@@ -109,7 +111,7 @@ export function mount(el) {
     }
     return `<div class="inline-flex items-center gap-1">
       ${actBtn('edit', { attrs: 'data-edit', iconOnly: ic })}
-      ${actBtn('delete', { attrs: 'data-del' })}
+      ${view === 'books' ? actBtn('delete', { attrs: 'data-del' }) : ''}
     </div>`;
   };
 
@@ -147,6 +149,7 @@ export function mount(el) {
     const soon = view === 'transport'; q('#soon').classList.toggle('hidden', !soon); q('#main').classList.toggle('hidden', soon);
     if (soon) return;
     q('#f').classList.toggle('hidden', view !== 'loans');
+    q('#add').classList.toggle('hidden', view === 'students');
     q('#add').querySelector('span').textContent = VIEWS[view].add;
 
     q('#stats').innerHTML = statCards([
@@ -161,7 +164,7 @@ export function mount(el) {
       sort,
       renderActions,
       cardHeader: cardHeaderFor,
-      empty: { iconName: VIEWS[view].icon, title: 'لا توجد بيانات بعد' },
+      empty: { iconName: VIEWS[view].icon, title: 'لا توجد بيانات بعد', hint: view === 'students' ? 'يظهر هنا تلقائياً كل من حالته «يدرس» في سجل الساكنة' : '' },
     });
   }
 
@@ -208,23 +211,23 @@ export function mount(el) {
     };
   }
 
+  // name, grade, school and phone come from the douar register; only programme details are edited here
   function studentForm(id) {
-    const s = students.find((x) => x.id === id) || {};
-    const F = [['full_name', 'الاسم الكامل *'], ['massar_id', 'رقم مسار (اختياري)'], ['birth_date', 'تاريخ الازدياد', 'date'], ['school', 'المؤسسة'], ['phone', 'الهاتف', 'tel'], ['email', 'البريد الإلكتروني', 'email'], ['address', 'العنوان'], ['pickup_point', 'نقطة الركوب']];
-    const { $, close } = form(id ? 'تعديل تلميذ' : 'إضافة تلميذ', F.map(([k, l, t]) => field(k, l, s[k], t)).join('') + `<div><label class="lbl">المستوى</label><select id="grade" class="inp">${opts(GRADES, s.grade)}</select></div>`);
+    const s = students.find((x) => x.id === id); if (!s) return;
+    const F = [['massar_id', 'رقم مسار (اختياري)'], ['birth_date', 'تاريخ الازدياد', 'date'], ['email', 'البريد الإلكتروني', 'email'], ['pickup_point', 'نقطة الركوب']];
+    const { $, close } = form(`تعديل: ${esc(s.full_name)}`, F.map(([k, l, t]) => field(k, l, s[k], t)).join(''));
     $('#save').onclick = () => {
       const d = Object.fromEntries(F.map(([k]) => [k, $('#' + k).value.trim() || null]));
-      d.grade = $('#grade').value; d.massar_id = d.massar_id?.toUpperCase() || null; d.phone = d.phone && normalizePhone(d.phone);
-      if (!d.full_name) return toast('أدخل الاسم الكامل', 'err');
+      d.massar_id = d.massar_id?.toUpperCase() || null;
       save($('#save'), close, () => write('students', id, d));
     };
   }
 
   function loanForm() {
-    if (!students.length || !books.some((b) => b.available > 0)) return toast('أضف تلميذاً وكتاباً متوفراً أولاً', 'err');
+    if (!enrolled().length || !books.some((b) => b.available > 0)) return toast('أضف تلميذاً وكتاباً متوفراً أولاً', 'err');
     const y = schoolYear();
     const labels = new Map();
-    students.forEach((s) => {
+    enrolled().forEach((s) => {
       const base = [s.full_name, s.massar_id || s.grade].join(' — ');
       let label = base;
       for (let n = 2; labels.has(label); n++) label = `${base} (${n}${s.phone ? '، ' + s.phone : ''})`;

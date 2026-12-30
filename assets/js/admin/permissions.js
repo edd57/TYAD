@@ -10,7 +10,7 @@ export const PERMS = {
   'operations.manage': 'تدبير البرامج (الكتب والتلاميذ)',
   'audit.view': 'الاطلاع على سجل العمليات',
   'settings.edit': 'تعديل إعدادات الجمعية',
-  'census.manage': 'إحصاء الدوار (معطيات سرية)',
+  'census.manage': 'سجل الساكنة (معطيات سرية)',
 };
 // Default permission sets offered when creating an account (president can customise each one).
 export const ROLES = {

@@ -11,6 +11,12 @@ const INCOME = { none: 'بدون دخل', low: 'ضعيف', medium: 'متوسط',
 const NEEDS = ['مواد غذائية', 'أدوية', 'تطبيب', 'دعم مدرسي', 'إصلاح السكن', 'ماء / كهرباء', 'ملابس وأغطية', 'كرسي أو معدات طبية', 'وثائق إدارية', 'شغل'];
 const RELATIONS = ['رب الأسرة', 'الزوج(ة)', 'ابن(ة)', 'أب / أم', 'أخ / أخت', 'حفيد(ة)', 'آخر'];
 const SCHOOLING = ['أقل من سن التمدرس', 'يدرس', 'انقطع عن الدراسة', 'لم يدرس', 'أنهى الدراسة'];
+const GRADES = ['التعليم الأولي', 'الابتدائي', 'الأولى إعدادي', 'الثانية إعدادي', 'الثالثة إعدادي', 'الجذع المشترك', 'الأولى باكالوريا', 'الثانية باكالوريا', 'التعليم العالي'];
+// share of the factual fields that are filled in
+const progress = (h) => {
+  const v = [h.phone, h.area, h.lat, h.income, ...h.census_people.flatMap((p) => [p.full_name, p.sex, p.birth_year, p.relation, p.schooling, ...(p.schooling === 'يدرس' ? [p.grade, p.school] : [])])];
+  return Math.round(100 * v.filter((x) => x != null && x !== '').length / v.length);
+};
 const FILTERS = {
   all: ['كل الأسر', () => true],
   chronic: ['مرض مزمن', (h) => h.census_people.some((p) => p.chronic)],
@@ -52,7 +58,7 @@ export function mount(el) {
       <button id="cAdd" class="btn btn-add">${icon('plus', 'w-4 h-4')}<span>أسرة جديدة</span></button>
     </div>
     <div class="card !p-2"><div id="cMap" dir="ltr" class="w-full h-[60vh] rounded-xl relative z-0" style="isolation:isolate"></div></div>
-    <div id="cList" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">${loadingState('جارٍ تحميل الإحصاء...')}</div>
+    <div id="cList" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">${loadingState('جارٍ تحميل المعطيات...')}</div>
   </div>`;
   const q = (s) => el.querySelector(s);
   let rows = [], map, pins, L, fitted = false;
@@ -64,19 +70,24 @@ export function mount(el) {
 
   function draw() {
     const list = shown(), people = rows.flatMap((h) => h.census_people);
-    q('#cHead').innerHTML = pageHeader({ iconName: 'home', title: 'إحصاء الدوار', subtitle: 'معطيات سرية: لا تشاركها ولا تصورها', countHtml: badge(`${list.length} أسرة معروضة`, 'blue') });
+    q('#cHead').innerHTML = pageHeader({ iconName: 'home', title: 'سجل الساكنة', subtitle: 'معطيات سرية: لا تشاركها ولا تصورها'});
     q('#cStats').innerHTML = [['الأسر', rows.length], ['السكان', people.length], ['أقل من 18 سنة', people.filter((p) => p.birth_year && new Date().getFullYear() - p.birth_year < 18).length],
       ['مرض مزمن', people.filter((p) => p.chronic).length], ['إعاقة', people.filter((p) => p.disability).length], ['أسر ضعيفة الدخل', rows.filter(FILTERS.poor[1]).length]]
       .map(([l, n]) => `<div class="card !p-3 text-center"><p class="text-2xl font-black text-tyadDark">${n}</p><p class="text-[11px] font-bold text-slate-500">${l}</p></div>`).join('');
     q('#cList').innerHTML = list.map((h) => `<button type="button" data-id="${h.id}" class="ds-record-card text-right">
         <p class="font-black text-tyadDark text-sm">${esc(h.family_name)} <span class="text-slate-400 font-bold">(${h.census_people.length})</span></p>
         <p class="text-[11px] text-slate-500 font-semibold">${esc([h.head_name, h.area].filter(Boolean).join(' • ') || '—')}${h.lat == null ? ' • بدون موقع' : ''}</p>
+        <div class="flex items-center gap-2 mt-2"><progress class="flex-1 h-1.5" max="100" value="${progress(h)}" style="accent-color:#1D63B8" aria-label="نسبة المعطيات المملوءة"></progress><span class="text-[11px] font-bold text-slate-500">${progress(h)}%</span></div>
       </button>`).join('') || emptyState({ iconName: 'home', title: rows.length ? 'لا توجد نتائج' : 'لم تتم إضافة أي أسرة بعد' });
     if (!pins) return;
     pins.clearLayers();
-    list.filter((h) => h.lat != null).forEach((h) => L.circleMarker([h.lat, h.lng], { radius: 9, color: '#fff', weight: 2, fillColor: '#F37021', fillOpacity: 1 })
+    list.filter((h) => h.lat != null).forEach((h) => {
+      const dot = L.circleMarker([h.lat, h.lng], { radius: 9, color: '#fff', weight: 2, fillColor: '#F37021', fillOpacity: 1 })
       .bindTooltip(`<span dir="rtl"><b>${esc(h.family_name)}</b> · ${h.census_people.length}</span>`, { permanent: true, direction: 'top', offset: [0, -8] })
-      .on('click', () => details(h.id)).addTo(pins));
+      .on('click', () => details(h.id)).addTo(pins);
+      const label = dot.getTooltip().getElement();
+      if (label) { label.style.cssText += ';pointer-events:auto;cursor:pointer'; label.onclick = (e) => { e.stopPropagation(); details(h.id); }; }
+    });
   }
 
   async function fetchAll() {
@@ -98,6 +109,8 @@ export function mount(el) {
         let view = DEFAULT_VIEW;
         try { view = JSON.parse(localStorage.getItem('tyad_census_view')) || view; } catch {}
         map = baseMap(L, q('#cMap'), view); pins = L.layerGroup().addTo(map);
+        // long press on touch screens, right click on a computer
+        map.on('contextmenu', (e) => editor({ lat: e.latlng.lat, lng: e.latlng.lng }));
         map.on('moveend', () => { try { localStorage.setItem('tyad_census_view', JSON.stringify({ c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom() })); } catch {} });
       } catch { q('#cMap').innerHTML = '<p class="text-center text-slate-500 font-bold py-20">تعذر تحميل الخريطة. تحقق من الاتصال</p>'; }
     }
@@ -112,11 +125,10 @@ export function mount(el) {
     const year = new Date().getFullYear();
     const line = (l, v) => v ? `<p class="text-sm"><span class="text-slate-400 font-bold">${l}: </span>${esc(v)}</p>` : '';
     const { el: m, close } = modal(`<h3 class="font-black text-tyadDark mb-3">عائلة ${esc(h.family_name)} <span class="text-slate-400">(${h.census_people.length} أفراد)</span></h3>
-      <div class="space-y-1">${line('رب الأسرة', h.head_name)}${line('الهاتف', h.phone)}${line('الحي', h.area)}${line('الدخل', INCOME[h.income])}${line('الحاجيات', h.needs.join('، '))}${line('ملاحظات', h.notes)}${line('تاريخ الزيارة', fmtDate(h.visit_date))}
-      ${h.health_consent ? '' : '<p class="text-xs text-amber-600 font-bold">لم توافق الأسرة على تسجيل المعطيات الصحية</p>'}</div>
+      <div class="space-y-1">${line('رب الأسرة', h.head_name)}${line('الهاتف', h.phone)}${line('الحي', h.area)}${line('الدخل', INCOME[h.income])}${line('الحاجيات', h.needs.join('، '))}${line('ملاحظات', h.notes)}${line('تاريخ الزيارة', fmtDate(h.visit_date))}</div>
       <div class="mt-3 space-y-2">${h.census_people.map((p) => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
           <p class="text-sm font-black text-tyadDark">${esc(p.full_name || p.relation || 'فرد')}</p>
-          <p class="text-xs text-slate-500">${esc([p.relation, p.sex === 'm' ? 'ذكر' : p.sex === 'f' ? 'أنثى' : '', p.birth_year ? `${year - p.birth_year} سنة` : '', p.schooling].filter(Boolean).join(' • '))}</p>
+          <p class="text-xs text-slate-500">${esc([p.relation, p.sex === 'm' ? 'ذكر' : p.sex === 'f' ? 'أنثى' : '', p.birth_year ? `${p.birth_exact === false ? '≈ ' : ''}${year - p.birth_year} سنة${p.birth_exact ? ' (مؤكد)' : ''}` : '', p.schooling, p.grade, p.school].filter(Boolean).join(' • '))}</p>
           <div class="flex flex-wrap gap-1 mt-1">${p.chronic ? badge('مرض مزمن', 'red') : ''}${p.needs_medicine ? badge('أدوية بانتظام', 'orange') : ''}${p.disability ? badge('إعاقة', 'orange') : ''}${p.orphan ? badge('يتيم', 'blue') : ''}${p.widow ? badge('أرمل(ة)', 'blue') : ''}</div>
           ${p.health_note ? `<p class="text-xs text-slate-700 mt-1">${esc(p.health_note)}</p>` : ''}</div>`).join('')}</div>
       <div class="flex gap-2 mt-4"><button id="dEdit" class="btn btn-add flex-1">تعديل</button><button id="dDel" class="btn bg-red-50 text-red-600">حذف</button></div>`);
@@ -132,22 +144,27 @@ export function mount(el) {
   function editor(h = {}) {
     let pos = h.lat != null ? [h.lat, h.lng] : null, mini, pin;
     const check = (cls, label, on) => `<label class="flex items-center gap-1.5 text-xs font-bold"><input type="checkbox" class="${cls}" ${on ? 'checked' : ''}> ${label}</label>`;
-    const person = (p = {}) => `<div class="person bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+    const person = (p = {}) => `<div data-id="${p.id || ''}" class="person bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
       <div class="grid grid-cols-2 gap-2"><input class="inp pName" placeholder="الاسم" value="${esc(p.full_name || '')}"><select class="inp pRel">${options(same(RELATIONS), p.relation, 'الصلة')}</select>
-      <select class="inp pSex">${options([['m', 'ذكر'], ['f', 'أنثى']], p.sex, 'الجنس')}</select><input class="inp pYear" type="number" inputmode="numeric" min="1900" max="${new Date().getFullYear()}" placeholder="سنة الازدياد" value="${p.birth_year || ''}">
+      <select class="inp pSex">${options([['m', 'ذكر'], ['f', 'أنثى']], p.sex, 'الجنس *')}</select><input class="inp pYear" type="number" inputmode="numeric" min="1900" max="${new Date().getFullYear()}" placeholder="سنة الازدياد" value="${p.birth_year || ''}">
+      <div class="col-span-2 flex flex-wrap gap-3">${check('pExact', 'سنة مؤكدة', p.birth_exact === true)}${check('pApprox', 'سنة تقريبية', p.birth_exact === false)}</div>
       <select class="inp pSchool col-span-2">${options(same(SCHOOLING), p.schooling, 'التمدرس')}</select></div>
+      <div class="study grid grid-cols-2 gap-2 ${p.schooling === 'يدرس' ? '' : 'hidden'}"><select class="inp pGrade">${options(same(GRADES), p.grade, 'المستوى')}</select><input class="inp pSchoolName" placeholder="المؤسسة" value="${esc(p.school || '')}"></div>
       <div class="flex flex-wrap gap-3">${check('pOrphan', 'يتيم', p.orphan)}${check('pWidow', 'أرمل(ة)', p.widow)}</div>
-      <div class="health space-y-2"><div class="flex flex-wrap gap-3">${check('pChronic', 'مرض مزمن', p.chronic)}${check('pMed', 'أدوية بانتظام', p.needs_medicine)}${check('pDis', 'إعاقة', p.disability)}</div>
+      <div class="space-y-2"><div class="flex flex-wrap gap-3">${check('pChronic', 'مرض مزمن', p.chronic)}${check('pMed', 'أدوية بانتظام', p.needs_medicine)}${check('pDis', 'إعاقة', p.disability)}</div>
       <input class="inp pNote" maxlength="200" placeholder="ملاحظة صحية (عند الضرورة فقط)" value="${esc(p.health_note || '')}"></div>
       <button type="button" data-rmp class="text-xs font-bold text-red-600">إزالة هذا الفرد</button></div>`;
+    const members = (h.census_people || []).map((p) => ({ ...p }));
+    // older records typed the head in a separate field: carry that name into the members list
+    if (h.head_name && !members.some((p) => p.relation === RELATIONS[0])) {
+      const match = members.find((p) => p.full_name === h.head_name);
+      if (match) match.relation = RELATIONS[0]; else members.unshift({ full_name: h.head_name, relation: RELATIONS[0] });
+    }
+    if (!members.length) members.push({ relation: RELATIONS[0] });
     const { el: m } = modal(`<h3 class="font-black text-tyadDark mb-2">${h.id ? 'تعديل الأسرة' : 'أسرة جديدة'}</h3>
-      <p class="text-xs text-slate-500 mb-3">اشرح للأسرة سبب جمع المعطيات ومن سيطلع عليها. يمكنها رفض أي سؤال.</p>
       <div class="space-y-3">
-      <label class="flex items-start gap-2 text-sm font-bold"><input id="ok" type="checkbox" class="mt-1" ${h.consent ? 'checked' : ''}> وافقت الأسرة على تسجيل معطياتها *</label>
-      <label class="flex items-start gap-2 text-sm font-bold"><input id="okh" type="checkbox" class="mt-1" ${h.health_consent ? 'checked' : ''}> وافقت أيضاً على تسجيل المعطيات الصحية</label>
       <div class="grid grid-cols-2 gap-2">
         <div><label class="lbl">اسم العائلة *</label><input id="fam" class="inp" value="${esc(h.family_name || '')}"></div>
-        <div><label class="lbl">رب الأسرة</label><input id="head" class="inp" value="${esc(h.head_name || '')}"></div>
         <div><label class="lbl">الهاتف</label><input id="tel" class="inp" type="tel" dir="ltr" value="${esc(h.phone || '')}"></div>
         <div><label class="lbl">الحي</label><input id="area" class="inp" value="${esc(h.area || '')}"></div>
         <div><label class="lbl">الدخل</label><select id="inc" class="inp">${options(Object.entries(INCOME), h.income)}</select></div>
@@ -155,7 +172,7 @@ export function mount(el) {
       </div>
       <div><label class="lbl">موقع المنزل (اضغط على الخريطة)</label><div id="mini" dir="ltr" class="h-56 rounded-xl relative z-0" style="isolation:isolate"></div>
         <button type="button" id="here" class="btn bg-slate-100 text-xs mt-2">أنا أمام المنزل: استعمل موقعي</button></div>
-      <div><label class="lbl">أفراد الأسرة</label><div id="ppl" class="space-y-2">${(h.census_people?.length ? h.census_people : [{ relation: 'رب الأسرة' }]).map(person).join('')}</div>
+      <div><label class="lbl">أفراد الأسرة</label><div id="ppl" class="space-y-2">${members.map(person).join('')}</div>
         <button type="button" id="addP" class="btn bg-slate-100 text-xs mt-2">${icon('user-plus', 'w-4 h-4')}<span>إضافة فرد</span></button></div>
       <div><label class="lbl">الحاجيات</label><div class="grid grid-cols-2 gap-2">${NEEDS.map((n) => `<label class="flex items-center gap-1.5 text-xs font-bold"><input type="checkbox" class="need" value="${esc(n)}" ${h.needs?.includes(n) ? 'checked' : ''}> ${n}</label>`).join('')}</div></div>
       <div><label class="lbl">ملاحظات</label><textarea id="notes" rows="2" class="inp">${esc(h.notes || '')}</textarea></div>
@@ -163,9 +180,12 @@ export function mount(el) {
     const f = (s) => m.querySelector(s);
     // a long form must not vanish by touching outside it
     m.parentElement.addEventListener('mousedown', (e) => { if (e.target === m.parentElement) e.stopImmediatePropagation(); }, true);
-    const health = () => m.querySelectorAll('.health').forEach((x) => x.classList.toggle('hidden', !f('#okh').checked));
-    health(); f('#okh').onchange = health;
-    f('#addP').onclick = () => { f('#ppl').insertAdjacentHTML('beforeend', person()); health(); };
+    f('#ppl').onchange = (e) => {
+      const t = e.target, p = t.closest('.person');
+      if (t.matches('.pSchool')) p.querySelector('.study').classList.toggle('hidden', t.value !== 'يدرس');
+      if (t.checked && t.matches('.pExact, .pApprox')) p.querySelector(t.matches('.pExact') ? '.pApprox' : '.pExact').checked = false;
+    };
+    f('#addP').onclick = () => { f('#ppl').insertAdjacentHTML('beforeend', person()); };
     f('#ppl').onclick = (e) => { if (e.target.closest('[data-rmp]')) e.target.closest('.person').remove(); };
 
     const place = (p) => { pos = p; if (!mini) return; pin ? pin.setLatLng(p) : (pin = L.circleMarker(p, { radius: 9, color: '#fff', weight: 2, fillColor: '#F37021', fillOpacity: 1 }).addTo(mini)); };
@@ -178,17 +198,21 @@ export function mount(el) {
     f('#here').onclick = async () => { try { place(await myPosition()); mini?.setView(pos, 18); } catch (e) { toast(e.message, 'err'); } };
 
     f('#save').onclick = async () => {
-      if (!f('#ok').checked) return toast('لا يمكن الحفظ دون موافقة الأسرة', 'err');
       if (!f('#fam').value.trim()) return toast('اسم العائلة مطلوب', 'err');
       const val = (n, s) => n.querySelector(s).value.trim() || null, on = (n, s) => n.querySelector(s).checked;
-      const okh = f('#okh').checked;
       const people = [...m.querySelectorAll('.person')].map((n) => ({
+        id: n.dataset.id || null, birth_exact: on(n, '.pExact') ? true : on(n, '.pApprox') ? false : null,
+        grade: val(n, '.pSchool') === 'يدرس' ? val(n, '.pGrade') : null, school: val(n, '.pSchool') === 'يدرس' ? val(n, '.pSchoolName') : null,
         full_name: val(n, '.pName'), relation: val(n, '.pRel'), sex: val(n, '.pSex'), birth_year: Number(val(n, '.pYear')) || null, schooling: val(n, '.pSchool'),
-        orphan: on(n, '.pOrphan'), widow: on(n, '.pWidow'), chronic: okh && on(n, '.pChronic'), needs_medicine: okh && on(n, '.pMed'), disability: okh && on(n, '.pDis'), health_note: okh ? val(n, '.pNote') : null,
+        orphan: on(n, '.pOrphan'), widow: on(n, '.pWidow'), chronic: on(n, '.pChronic'), needs_medicine: on(n, '.pMed'), disability: on(n, '.pDis'), health_note: val(n, '.pNote'),
       }));
+      const heads = people.filter((p) => p.relation === RELATIONS[0]);
+      if (heads.length !== 1 || !heads[0].full_name) return toast('حدد رب أسرة واحداً مع اسمه', 'err');
+      if (people.some((p) => !p.sex)) return toast('حدد جنس كل فرد', 'err');
+      if (people.some((p) => p.schooling === 'يدرس' && !p.full_name)) return toast('أدخل اسم كل تلميذ', 'err');
       const house = {
-        id: h.id || null, updated_at: h.updated_at || null, family_name: f('#fam').value.trim(), head_name: val(m, '#head'), phone: normalizePhone(f('#tel').value) || null, area: val(m, '#area'),
-        lat: pos?.[0] ?? null, lng: pos?.[1] ?? null, consent: true, health_consent: okh, income: f('#inc').value || null,
+        id: h.id || null, updated_at: h.updated_at || null, family_name: f('#fam').value.trim(), head_name: heads[0].full_name, phone: normalizePhone(f('#tel').value) || null, area: val(m, '#area'),
+        lat: pos?.[0] ?? null, lng: pos?.[1] ?? null, income: f('#inc').value || null,
         needs: [...m.querySelectorAll('.need:checked')].map((c) => c.value), notes: val(m, '#notes'), visit_date: f('#vd').value || null,
       };
       const btn = f('#save'); busy(btn, true, 'جارٍ الحفظ...');

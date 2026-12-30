@@ -62,7 +62,7 @@ export function mount(root) {
   root.innerHTML = `<div class="space-y-4">
     ${pageHeader({
       iconName: 'file-pen',
-      title: 'الوثائق الرسمية',
+      title: 'مكتب التحرير',
       subtitle: 'تحرير الطلبات والمراسلات والدعوات والإعلانات مع معاينة مباشرة',
     })}
     <div class="grid lg:grid-cols-2 gap-4 items-start">
