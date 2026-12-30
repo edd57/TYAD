@@ -20,11 +20,11 @@ const progress = (h) => {
 const FILTERS = {
   all: ['كل الأسر', () => true],
   chronic: ['مرض مزمن', (h) => h.census_people.some((p) => p.chronic)],
-  medicine: ['يحتاج أدوية بانتظام', (h) => h.census_people.some((p) => p.needs_medicine)],
+  medicine: ['يحتاج أدوية', (h) => h.census_people.some((p) => p.needs_medicine)],
   disability: ['إعاقة', (h) => h.census_people.some((p) => p.disability)],
   orphan: ['أيتام', (h) => h.census_people.some((p) => p.orphan)],
   widow: ['أرامل', (h) => h.census_people.some((p) => p.widow)],
-  poor: ['دخل ضعيف أو منعدم', (h) => h.income === 'none' || h.income === 'low'],
+  poor: ['دخل ضعيف', (h) => h.income === 'none' || h.income === 'low'],
   needs: ['لديها حاجيات', (h) => h.needs.length > 0],
 };
 const options = (list, sel, empty = '—') => `<option value="">${empty}</option>` + list.map(([v, l]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(l)}</option>`).join('');
@@ -51,13 +51,16 @@ const myPosition = () => new Promise((res, rej) => navigator.geolocation
 export function mount(el) {
   el.innerHTML = `<div class="space-y-4">
     <div id="cHead"></div>
-    <div id="cStats" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5"></div>
+    <div id="cStats" class="grid grid-cols-3 md:grid-cols-3 xl:grid-cols-6 gap-2.5"></div>
     <div class="card !p-3.5 flex flex-wrap gap-2 items-center">
       <input id="cSearch" class="inp !w-auto flex-1 min-w-[180px]" placeholder="ابحث باسم العائلة أو الفرد أو الحي">
       <select id="cFilter" class="inp !w-auto">${Object.entries(FILTERS).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join('')}</select>
       <button id="cAdd" class="btn btn-add">${icon('plus', 'w-4 h-4')}<span>أسرة جديدة</span></button>
     </div>
-    <div class="card !p-2"><div id="cMap" dir="ltr" class="w-full h-[60vh] rounded-xl relative z-0" style="isolation:isolate"></div></div>
+    <div class="card !p-2 flex flex-col flex-center gap-1.5">
+      <div id="cMap" dir="ltr" class="w-full h-[60vh] rounded-xl relative z-0" style="isolation:isolate"></div>
+      <small class="text-slate-500 mb-2">إضغط مطولا على نقطة ما لإظافة أسرة</small>
+    </div>
     <div id="cList" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">${loadingState('جارٍ تحميل المعطيات...')}</div>
   </div>`;
   const q = (s) => el.querySelector(s);
@@ -71,8 +74,8 @@ export function mount(el) {
   function draw() {
     const list = shown(), people = rows.flatMap((h) => h.census_people);
     q('#cHead').innerHTML = pageHeader({ iconName: 'home', title: 'سجل الساكنة', subtitle: 'معطيات سرية: لا تشاركها ولا تصورها'});
-    q('#cStats').innerHTML = [['الأسر', rows.length], ['السكان', people.length], ['أقل من 18 سنة', people.filter((p) => p.birth_year && new Date().getFullYear() - p.birth_year < 18).length],
-      ['مرض مزمن', people.filter((p) => p.chronic).length], ['إعاقة', people.filter((p) => p.disability).length], ['أسر ضعيفة الدخل', rows.filter(FILTERS.poor[1]).length]]
+    q('#cStats').innerHTML = [['الأسر', rows.length], ['السكان', people.length], ['التلاميذ', people.filter((p) => p.schooling === 'يدرس').length],
+      ['مرض مزمن', people.filter((p) => p.chronic).length], ['إعاقة', people.filter((p) => p.disability).length], ['دخل ضعيف', rows.filter(FILTERS.poor[1]).length]]
       .map(([l, n]) => `<div class="card !p-3 text-center"><p class="text-2xl font-black text-tyadDark">${n}</p><p class="text-[11px] font-bold text-slate-500">${l}</p></div>`).join('');
     q('#cList').innerHTML = list.map((h) => `<button type="button" data-id="${h.id}" class="ds-record-card text-right">
         <p class="font-black text-tyadDark text-sm">${esc(h.family_name)} <span class="text-slate-400 font-bold">(${h.census_people.length})</span></p>

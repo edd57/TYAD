@@ -26,6 +26,13 @@ body {
     background: #fff
 }
 
+input.inp,
+select.inp {
+    height: 44px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
 .inp[type="date"] {
     text-align: center;
     -webkit-appearance: none !important;
