@@ -15,6 +15,29 @@ function inside([y, x], ring) {
   return hit;
 }
 const size = (ring) => Math.abs(ring.reduce((s, [y, x], i) => { const [y2, x2] = ring[(i + 1) % ring.length]; return s + x * y2 - x2 * y; }, 0));
+// distance from a point to the outline, with longitude scaled to match latitude
+function toEdge([y, x], ring) {
+  const k = Math.cos((y * Math.PI) / 180);
+  return Math.min(...ring.map(([ay, ax], i) => {
+    const [by, bx] = ring[(i + 1) % ring.length], dy = by - ay, dx = (bx - ax) * k, len = dy * dy + dx * dx;
+    const t = len ? Math.max(0, Math.min(1, ((y - ay) * dy + (x - ax) * k * dx) / len)) : 0;
+    return Math.hypot(y - ay - t * dy, (x - ax) * k - t * dx);
+  }));
+}
+/** The middle of a shape: the inside point farthest from its edges (stays inside even for bent outlines). */
+export function middleOf(ring) {
+  const ys = ring.map((p) => p[0]), xs = ring.map((p) => p[1]), y0 = Math.min(...ys), x0 = Math.min(...xs);
+  const h = Math.max(...ys) - y0, w = Math.max(...xs) - x0, n = 40;
+  let best = [y0 + h / 2, x0 + w / 2], far = -1;
+  for (let i = 1; i < n; i++) for (let j = 1; j < n; j++) {
+    const p = [y0 + (h * i) / n, x0 + (w * j) / n];
+    if (!inside(p, ring)) continue;
+    // among equally deep points (long shapes) prefer the one nearest the centre of the box
+    const d = toEdge(p, ring) - 0.01 * Math.hypot(p[0] - y0 - h / 2, p[1] - x0 - w / 2);
+    if (d > far) { far = d; best = p; }
+  }
+  return best;
+}
 /** Name of the sector containing the point; when outlines overlap, the smallest one wins. */
 export const sectorAt = (pos, sectors) => sectors.filter((s) => s.outline.length > 2 && inside(pos, s.outline)).sort((a, b) => size(a.outline) - size(b.outline))[0]?.name || null;
 
@@ -39,10 +62,8 @@ export function drawSectors(L, map, sectors, skip) {
   const layer = L.layerGroup().addTo(map);
   sectors.forEach((s, i) => {
     if (s.id === skip || s.outline.length < 3) return;
-    const shape = L.polygon(s.outline, { color: colorOf(i), weight: 2, fillOpacity: 0.08, interactive: false }).addTo(layer);
-    // the name sits above the outline so it does not cover the house names
-    const box = shape.getBounds();
-    L.tooltip({ permanent: true, direction: 'top' }).setLatLng([box.getNorth(), box.getCenter().lng])
+    L.polygon(s.outline, { color: colorOf(i), weight: 2, fillOpacity: 0.08, interactive: false }).addTo(layer);
+    L.tooltip({ permanent: true, direction: 'center' }).setLatLng(middleOf(s.outline))
       .setContent(`<b dir="rtl" style="color:${colorOf(i)}">${esc(s.name)}</b>`).addTo(layer);
   });
   return layer;

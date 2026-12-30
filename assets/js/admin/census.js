@@ -102,6 +102,7 @@ export function mount(el) {
       .map(([l, n]) => `<div class="card !p-3 text-center"><p class="text-2xl font-black text-tyadDark">${n}</p><p class="text-[11px] font-bold text-slate-500">${l}</p></div>`).join('');
     const card = (h, n) => `<button type="button" data-id="${h.id}" class="ds-record-card text-right">
         <p class="font-black text-tyadDark text-sm">${n ? `<span class="text-slate-400">${n}.</span> ` : ''}${esc(h.family_name)} <span class="text-slate-400 font-bold">(${h.census_people.length})</span></p>
+        <p class="text-[11px] text-slate-500 font-semibold">${esc(h.head_name || '—')}${h.lat == null ? ' • بدون موقع' : ''}</p>
         <div class="flex items-center gap-2 mt-2"><progress class="flex-1 h-1.5" max="100" value="${progress(h)}" style="accent-color:#1D63B8" aria-label="نسبة المعطيات المملوءة"></progress><span class="text-[11px] font-bold text-slate-500">${progress(h)}%</span></div>
       </button>`;
     const searching = q('#cSearch').value.trim() !== '';
