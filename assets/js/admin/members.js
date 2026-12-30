@@ -59,6 +59,10 @@ export function mount(el, ctx) {
         </select>`,
       actionsHtml: `
         ${toolBtn('xlsx', { id: 'xlsxBtn' })}
+        ${toolBtn('pdf', { id: 'pdfBtn' })}
+        ${toolBtn('print', { id: 'printBtn' })}
+      `,
+    })}
     <div id="pendingBox" class="hidden space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="font-black text-tyadDark text-sm sm:text-base flex items-center gap-2">
@@ -69,10 +73,6 @@ export function mount(el, ctx) {
       </div>
       <div id="pendingList" class="grid gap-3 md:grid-cols-2"></div>
     </div>
-        ${toolBtn('pdf', { id: 'pdfBtn' })}
-        ${toolBtn('print', { id: 'printBtn' })}
-      `,
-    })}
     <div id="listHost">${loadingState('جارٍ تحميل لائحة المنخرطين...')}</div>
   </div>`;
 
