@@ -147,7 +147,7 @@ export function mount(el) {
     const person = (p = {}) => `<div data-id="${p.id || ''}" class="person bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
       <div class="grid grid-cols-2 gap-2"><input class="inp pName" placeholder="الاسم" value="${esc(p.full_name || '')}"><select class="inp pRel">${options(same(RELATIONS), p.relation, 'الصلة')}</select>
       <select class="inp pSex">${options([['m', 'ذكر'], ['f', 'أنثى']], p.sex, 'الجنس *')}</select><input class="inp pYear" type="number" inputmode="numeric" min="1900" max="${new Date().getFullYear()}" placeholder="سنة الازدياد" value="${p.birth_year || ''}">
-      <div class="col-span-2 flex flex-wrap gap-3">${check('pExact', 'سنة مؤكدة', p.birth_exact === true)}${check('pApprox', 'سنة تقريبية', p.birth_exact === false)}</div>
+      <div class="col-span-2 flex flex-wrap justify-end gap-3">${check('pExact', 'سنة مؤكدة', p.birth_exact === true)}${check('pApprox', 'سنة تقريبية', p.birth_exact === false)}</div>
       <select class="inp pSchool col-span-2">${options(same(SCHOOLING), p.schooling, 'التمدرس')}</select></div>
       <div class="study grid grid-cols-2 gap-2 ${p.schooling === 'يدرس' ? '' : 'hidden'}"><select class="inp pGrade">${options(same(GRADES), p.grade, 'المستوى')}</select><input class="inp pSchoolName" placeholder="المؤسسة" value="${esc(p.school || '')}"></div>
       <div class="flex flex-wrap gap-3">${check('pOrphan', 'يتيم', p.orphan)}${check('pWidow', 'أرمل(ة)', p.widow)}</div>
