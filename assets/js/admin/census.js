@@ -51,7 +51,7 @@ export function mount(el) {
       <select id="cFilter" class="inp !w-auto">${Object.entries(FILTERS).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join('')}</select>
       <button id="cAdd" class="btn btn-add">${icon('plus', 'w-4 h-4')}<span>أسرة جديدة</span></button>
     </div>
-    <div class="card !p-2"><div id="cMap" class="w-full h-[60vh] rounded-xl relative z-0" style="isolation:isolate"></div></div>
+    <div class="card !p-2"><div id="cMap" dir="ltr" class="w-full h-[60vh] rounded-xl relative z-0" style="isolation:isolate"></div></div>
     <div id="cList" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">${loadingState('جارٍ تحميل الإحصاء...')}</div>
   </div>`;
   const q = (s) => el.querySelector(s);
@@ -75,7 +75,7 @@ export function mount(el) {
     if (!pins) return;
     pins.clearLayers();
     list.filter((h) => h.lat != null).forEach((h) => L.circleMarker([h.lat, h.lng], { radius: 9, color: '#fff', weight: 2, fillColor: '#F37021', fillOpacity: 1 })
-      .bindTooltip(`<b>${esc(h.family_name)}</b> · ${h.census_people.length}`, { permanent: true, direction: 'top', offset: [0, -8] })
+      .bindTooltip(`<span dir="rtl"><b>${esc(h.family_name)}</b> · ${h.census_people.length}</span>`, { permanent: true, direction: 'top', offset: [0, -8] })
       .on('click', () => details(h.id)).addTo(pins));
   }
 
@@ -153,7 +153,7 @@ export function mount(el) {
         <div><label class="lbl">الدخل</label><select id="inc" class="inp">${options(Object.entries(INCOME), h.income)}</select></div>
         <div><label class="lbl">تاريخ الزيارة</label><input id="vd" type="date" class="inp" value="${esc(h.visit_date || new Date().toLocaleDateString('sv-SE'))}"></div>
       </div>
-      <div><label class="lbl">موقع المنزل (اضغط على الخريطة)</label><div id="mini" class="h-56 rounded-xl relative z-0" style="isolation:isolate"></div>
+      <div><label class="lbl">موقع المنزل (اضغط على الخريطة)</label><div id="mini" dir="ltr" class="h-56 rounded-xl relative z-0" style="isolation:isolate"></div>
         <button type="button" id="here" class="btn bg-slate-100 text-xs mt-2">أنا أمام المنزل: استعمل موقعي</button></div>
       <div><label class="lbl">أفراد الأسرة</label><div id="ppl" class="space-y-2">${(h.census_people?.length ? h.census_people : [{ relation: 'رب الأسرة' }]).map(person).join('')}</div>
         <button type="button" id="addP" class="btn bg-slate-100 text-xs mt-2">${icon('user-plus', 'w-4 h-4')}<span>إضافة فرد</span></button></div>
