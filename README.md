@@ -35,3 +35,6 @@ vercel.json     clean URLs
 After `20_census.sql`, run `21_register_students.sql`, then redeploy. Do not re-run `20_census.sql` afterwards.
 Run `supabase/20_census.sql` after `19_security_fixes.sql`, then redeploy. The tab is visible to the president and Admin accounts only; others need the census permission ticked under Accounts.
 Before recording health data, check CNDP authorization (law 09-08).
+
+## Sectors (الأحياء)
+Run `supabase/22_census_sectors.sql` after `21_register_students.sql`, then redeploy. In the register, the «الأحياء» button adds sectors and draws their outlines.

@@ -4,6 +4,7 @@ import { sb } from '../supabase.js';
 import { $, esc, toast, busy, loadScript, fmtDate, normalizePhone } from '../ui.js';
 import { modal } from './modal.js';
 import { icon, badge, pageHeader, emptyState, loadingState, errorState } from './ds.js';
+import { sectorAt, byPath, drawSectors, manageSectors, colorOf } from './sectors.js';
 
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 const DEFAULT_VIEW = { c: [31.543, -8.764], z: 12 }; // Chichaoua; the map moves to the pins once there are some
@@ -55,21 +56,43 @@ export function mount(el) {
     <div class="card !p-3.5 flex flex-wrap gap-2 items-center">
       <input id="cSearch" class="inp !w-auto flex-1 min-w-[180px]" placeholder="ابحث باسم العائلة أو الفرد أو الحي">
       <select id="cFilter" class="inp !w-auto">${Object.entries(FILTERS).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join('')}</select>
+      <button id="cSectors" class="btn bg-slate-100 hidden">الأحياء</button>
       <button id="cAdd" class="btn btn-add">${icon('plus', 'w-4 h-4')}<span>أسرة جديدة</span></button>
     </div>
     <div class="card !p-2 flex flex-col items-center gap-1.5">
       <div id="cMap" dir="ltr" class="w-full h-[60vh] rounded-xl relative z-0" style="isolation:isolate"></div>
       <small class="hidden [@media(pointer:coarse)]:block text-slate-500 mb-2">اضغط مطولاً على أي نقطة لإضافة أسرة</small>
     </div>
-    <div id="cList" class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">${loadingState('جارٍ تحميل المعطيات...')}</div>
+    <div id="cList" class="space-y-2.5">${loadingState('جارٍ تحميل المعطيات...')}</div>
   </div>`;
   const q = (s) => el.querySelector(s);
   let rows = [], map, pins, L, fitted = false;
+  let sectors = [], ready = false, outlines; // ready: the sectors table exists (22_census_sectors.sql)
+  const openFolders = new Set();
 
   const shown = () => {
     const term = q('#cSearch').value.trim().toLowerCase(), test = FILTERS[q('#cFilter').value][1];
     return rows.filter((h) => test(h) && (!term || [h.family_name, h.head_name, h.area, ...h.census_people.map((p) => p.full_name)].join(' ').toLowerCase().includes(term)));
   };
+
+  // one folder per sector; folders and the homes inside them follow their position on the map
+  function folderList(list) {
+    const group = new Map();
+    list.forEach((h) => { const name = h.area?.trim() || ''; (group.get(name) || group.set(name, []).get(name)).push(h); });
+    const byName = (a, b) => a.family_name.localeCompare(b.family_name, 'ar');
+    const folders = [...group].map(([name, homes]) => {
+      // numbers come from the whole sector, so they do not change while searching or filtering
+      const all = rows.filter((h) => (h.area?.trim() || '') === name);
+      const path = byPath(all.filter((h) => h.lat != null), (h) => [h.lat, h.lng]);
+      const order = new Map(path.map((h, i) => [h.id, i + 1]));
+      homes.sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity) || byName(a, b));
+      const i = sectors.findIndex((s) => s.name === name);
+      const mid = path.length ? [0, 1].map((k) => path.reduce((s, h) => s + [h.lat, h.lng][k], 0) / path.length) : null;
+      return { name, homes, order, mid, color: i < 0 ? '#94a3b8' : colorOf(i) };
+    });
+    const named = folders.filter((g) => g.name);
+    return [...byPath(named.filter((g) => g.mid), (g) => g.mid), ...named.filter((g) => !g.mid).sort((a, b) => a.name.localeCompare(b.name, 'ar')), ...folders.filter((g) => !g.name)];
+  }
 
   function draw() {
     const list = shown(), people = rows.flatMap((h) => h.census_people);
@@ -77,11 +100,19 @@ export function mount(el) {
     q('#cStats').innerHTML = [['الأسر', rows.length], ['السكان', people.length], ['التلاميذ', people.filter((p) => p.schooling === 'يدرس').length],
       ['مرض مزمن', people.filter((p) => p.chronic).length], ['إعاقة', people.filter((p) => p.disability).length], ['دخل ضعيف', rows.filter(FILTERS.poor[1]).length]]
       .map(([l, n]) => `<div class="card !p-3 text-center"><p class="text-2xl font-black text-tyadDark">${n}</p><p class="text-[11px] font-bold text-slate-500">${l}</p></div>`).join('');
-    q('#cList').innerHTML = list.map((h) => `<button type="button" data-id="${h.id}" class="ds-record-card text-right">
-        <p class="font-black text-tyadDark text-sm">${esc(h.family_name)} <span class="text-slate-400 font-bold">(${h.census_people.length})</span></p>
-        <p class="text-[11px] text-slate-500 font-semibold">${esc([h.head_name, h.area].filter(Boolean).join(' • ') || '—')}${h.lat == null ? ' • بدون موقع' : ''}</p>
+    const card = (h, n) => `<button type="button" data-id="${h.id}" class="ds-record-card text-right">
+        <p class="font-black text-tyadDark text-sm">${n ? `<span class="text-slate-400">${n}.</span> ` : ''}${esc(h.family_name)} <span class="text-slate-400 font-bold">(${h.census_people.length})</span></p>
+        <p class="text-[11px] text-slate-500 font-semibold">${esc(h.head_name || '—')}${h.lat == null ? ' • بدون موقع' : ''}</p>
         <div class="flex items-center gap-2 mt-2"><progress class="flex-1 h-1.5" max="100" value="${progress(h)}" style="accent-color:#1D63B8" aria-label="نسبة المعطيات المملوءة"></progress><span class="text-[11px] font-bold text-slate-500">${progress(h)}%</span></div>
-      </button>`).join('') || emptyState({ iconName: 'home', title: rows.length ? 'لا توجد نتائج' : 'لم تتم إضافة أي أسرة بعد' });
+      </button>`;
+    const searching = q('#cSearch').value.trim() !== '';
+    q('#cList').innerHTML = folderList(list).map((g) => `<details data-folder="${esc(g.name)}" class="card !p-0 overflow-hidden" ${searching || openFolders.has(g.name) ? 'open' : ''}>
+        <summary class="cursor-pointer select-none flex items-center gap-2 p-3.5">
+          <span class="w-3 h-3 rounded-full shrink-0" style="background:${g.color}"></span>
+          <span class="flex-1 font-black text-tyadDark text-sm">${esc(g.name || 'بدون حي')}</span>
+          <span class="text-[11px] font-bold text-slate-500">${g.homes.length} أسرة • ${g.homes.reduce((n, h) => n + h.census_people.length, 0)} فرد</span></summary>
+        <div class="grid grid-cols-2 xl:grid-cols-3 gap-2.5 p-2.5 pt-0">${g.homes.map((h) => card(h, g.order.get(h.id))).join('')}</div>
+      </details>`).join('') || emptyState({ iconName: 'home', title: rows.length ? 'لا توجد نتائج' : 'لم تتم إضافة أي أسرة بعد' });
     if (!pins) return;
     pins.clearLayers();
     list.filter((h) => h.lat != null).forEach((h) => {
@@ -103,8 +134,21 @@ export function mount(el) {
     }
   }
 
+  async function fetchSectors() {
+    const { data, error } = await sb.from('census_sectors').select('*').order('name');
+    ready = !error;
+    // before the SQL file is run the screen keeps working with a typed sector name
+    if (error && !['42P01', 'PGRST205'].includes(error.code)) toast(error.message, 'err');
+    sectors = data || [];
+    q('#cSectors').classList.toggle('hidden', !ready);
+  }
+  function paintSectors() {
+    if (!map) return;
+    outlines?.remove(); outlines = drawSectors(L, map, sectors);
+  }
+
   async function show() {
-    try { rows = await fetchAll(); }
+    try { [rows] = await Promise.all([fetchAll(), fetchSectors()]); }
     catch (e) { q('#cList').innerHTML = errorState(e.message, 'data-retry'); return toast(e.message, 'err'); }
     if (!map) {
       try {
@@ -118,6 +162,7 @@ export function mount(el) {
       } catch { q('#cMap').innerHTML = '<p class="text-center text-slate-500 font-bold py-20">تعذر تحميل الخريطة. تحقق من الاتصال</p>'; }
     }
     map?.invalidateSize();
+    paintSectors();
     const located = rows.filter((h) => h.lat != null);
     if (map && !fitted && located.length) { map.fitBounds(located.map((h) => [h.lat, h.lng]), { padding: [40, 40], maxZoom: 18 }); fitted = true; }
     draw();
@@ -169,7 +214,10 @@ export function mount(el) {
       <div class="grid grid-cols-2 gap-2">
         <div><label class="lbl">اسم العائلة *</label><input id="fam" class="inp" value="${esc(h.family_name || '')}"></div>
         <div><label class="lbl">الهاتف</label><input id="tel" class="inp" type="tel" dir="ltr" value="${esc(h.phone || '')}"></div>
-        <div><label class="lbl">الحي</label><input id="area" class="inp" value="${esc(h.area || '')}"></div>
+        <div><label class="lbl">الحي</label>${ready
+          ? `<select id="area" class="inp">${options(same([...new Set([...sectors.map((s) => s.name), ...(h.area ? [h.area] : [])])]), h.area)}</select>`
+          : `<input id="area" class="inp" value="${esc(h.area || '')}">`}
+          <button type="button" id="areaHint" class="hidden text-[11px] font-bold text-orange-600 mt-1"></button></div>
         <div><label class="lbl">الدخل</label><select id="inc" class="inp">${options(Object.entries(INCOME), h.income)}</select></div>
         <div><label class="lbl">تاريخ الإحصاء</label><input id="vd" type="date" class="inp" value="${esc(h.visit_date || new Date().toLocaleDateString('sv-SE'))}"></div>
       </div>
@@ -191,9 +239,20 @@ export function mount(el) {
     f('#addP').onclick = () => { f('#ppl').insertAdjacentHTML('beforeend', person()); };
     f('#ppl').onclick = (e) => { if (e.target.closest('[data-rmp]')) e.target.closest('.person').remove(); };
 
-    const place = (p) => { pos = p; if (!mini) return; pin ? pin.setLatLng(p) : (pin = L.circleMarker(p, { radius: 9, color: '#fff', weight: 2, fillColor: '#F37021', fillOpacity: 1 }).addTo(mini)); };
+    // the pin chooses the sector, unless one was already saved or picked by hand (then it only suggests)
+    let manual = !!h.area;
+    const suggest = () => {
+      const found = ready && pos ? sectorAt(pos, sectors) : null, field = f('#area'), hint = f('#areaHint');
+      if (ready && !manual) field.value = found || '';
+      hint.classList.toggle('hidden', !found || field.value === found);
+      hint.textContent = found ? `الموقع داخل حي ${found}: اضغط لاختياره` : '';
+    };
+    f('#area').onchange = () => { manual = f('#area').value !== ''; suggest(); };
+    f('#areaHint').onclick = () => { f('#area').value = sectorAt(pos, sectors); manual = true; suggest(); };
+    const place = (p) => { pos = p; suggest(); if (!mini) return; pin ? pin.setLatLng(p) : (pin = L.circleMarker(p, { radius: 9, color: '#fff', weight: 2, fillColor: '#F37021', fillOpacity: 1 }).addTo(mini)); };
     if (L) {
       mini = baseMap(L, f('#mini'), pos ? { c: pos, z: 18 } : { c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom() });
+      drawSectors(L, mini, sectors);
       if (pos) place(pos);
       mini.on('click', (e) => place([e.latlng.lat, e.latlng.lng]));
       setTimeout(() => mini.invalidateSize(), 50);
@@ -226,6 +285,15 @@ export function mount(el) {
   }
 
   q('#cAdd').onclick = () => editor();
+  q('#cSectors').onclick = () => manageSectors({
+    L, sectors: () => sectors, households: () => rows, reload: show,
+    newMap: (node) => baseMap(L, node, { c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom() }),
+  });
+  // remember which folders are open (not while searching, which opens all of them)
+  q('#cList').addEventListener('toggle', (e) => {
+    if (q('#cSearch').value.trim()) return;
+    e.target.open ? openFolders.add(e.target.dataset.folder) : openFolders.delete(e.target.dataset.folder);
+  }, true);
   q('#cSearch').oninput = draw;
   q('#cFilter').onchange = draw;
   q('#cList').onclick = (e) => {
