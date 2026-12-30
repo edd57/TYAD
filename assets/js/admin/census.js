@@ -14,7 +14,7 @@ const SCHOOLING = ['أقل من سن التمدرس', 'يدرس', 'انقطع ع
 const GRADES = ['التعليم الأولي', 'الابتدائي', 'الأولى إعدادي', 'الثانية إعدادي', 'الثالثة إعدادي', 'الجذع المشترك', 'الأولى باكالوريا', 'الثانية باكالوريا', 'التعليم العالي'];
 // share of the factual fields that are filled in
 const progress = (h) => {
-  const v = [h.phone, h.area, h.lat, h.income, ...h.census_people.flatMap((p) => [p.full_name, p.sex, p.birth_year, p.relation, p.schooling, ...(p.schooling === 'يدرس' ? [p.grade, p.school] : [])])];
+  const v = [h.phone, h.area, h.lat, h.income, ...h.census_people.flatMap((p) => [p.full_name, p.sex, p.birth_year, p.relation, p.schooling, ...(p.schooling === 'يدرس' ? [p.grade,] : [])])];
   return Math.round(100 * v.filter((x) => x != null && x !== '').length / v.length);
 };
 const FILTERS = {
@@ -57,11 +57,11 @@ export function mount(el) {
       <select id="cFilter" class="inp !w-auto">${Object.entries(FILTERS).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join('')}</select>
       <button id="cAdd" class="btn btn-add">${icon('plus', 'w-4 h-4')}<span>أسرة جديدة</span></button>
     </div>
-    <div class="card !p-2 flex flex-col flex-center gap-1.5">
+    <div class="card !p-2 flex flex-col items-center gap-1.5">
       <div id="cMap" dir="ltr" class="w-full h-[60vh] rounded-xl relative z-0" style="isolation:isolate"></div>
-      <small class="text-slate-500 mb-2">إضغط مطولا على نقطة ما لإظافة أسرة</small>
+      <small class="hidden [@media(pointer:coarse)]:block text-slate-500 mb-2">اضغط مطولاً على أي نقطة لإضافة أسرة</small>
     </div>
-    <div id="cList" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">${loadingState('جارٍ تحميل المعطيات...')}</div>
+    <div id="cList" class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">${loadingState('جارٍ تحميل المعطيات...')}</div>
   </div>`;
   const q = (s) => el.querySelector(s);
   let rows = [], map, pins, L, fitted = false;

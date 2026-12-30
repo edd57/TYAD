@@ -310,7 +310,7 @@ export function mount(el, ctx) {
   };
 
   function openEditor(id, after) {
-    const m = store.members.find((x) => x.id === id) || { pay_method: 'cash', title: 'منخرط', fee: 50, paid: true, join_date: new Date().toISOString().slice(0, 10), address: 'دوار تسيرة، جماعة كماسة' };
+    const m = store.members.find((x) => x.id === id) || { pay_method: 'cash', title: 'منخرط', fee: 200, paid: true, join_date: new Date().toISOString().slice(0, 10), address: 'دوار تسيرة، جماعة كماسة' };
     const { el: f, close } = modal(`<h3 class="font-black text-tyadDark mb-3">${id ? 'تعديل بيانات المنخرط' : 'إضافة منخرط'}</h3>
       <div class="grid grid-cols-2 gap-3">
         <div class="col-span-2"><label class="lbl">الاسم الكامل *</label><input name="full_name" class="inp"></div>
