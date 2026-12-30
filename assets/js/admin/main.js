@@ -27,6 +27,7 @@ const TABS = [
   { id: 'donations', icon: 'heart-handshake', label: 'التبرعات', any: ['donations.manage'], badge: 'donations', load: () => import('./donations.js') },
   { id: 'expenses', icon: 'arrow-left-right', label: 'المصاريف', any: ['expenses.manage'], load: () => import('./expenses.js') },
   { id: 'programs', icon: 'book-open', label: 'البرامج', any: ['operations.manage'], load: () => import('./programs.js') },
+  { id: 'census', icon: 'home', label: 'إحصاء الدوار', any: ['census.manage'], load: () => import('./census.js') },
   { id: 'community', icon: 'megaphone', label: 'الأنشطة والأفكار', any: ['community.manage'], badge: 'ideas', load: () => import('./community.js') },
   { id: 'letters', icon: 'file-pen', label: 'الوثائق الرسمية', any: ['members.edit', 'community.manage', 'settings.edit'], load: () => import('./letters.js') },
   { id: 'archive', icon: 'archive', label: 'الأرشيف', any: ['members.view', 'members.edit', 'donations.manage', 'expenses.manage', 'community.manage', 'operations.manage', 'settings.edit'], load: () => import('./archive.js') },

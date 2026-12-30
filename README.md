@@ -30,3 +30,7 @@ vercel.json     clean URLs
 3. Edge Functions → deploy a new function named `send-push` with `supabase/functions/send-push/index.ts`.
 4. SQL Editor: run `supabase/13_push.sql`, then `update push_config set secret = 'SAME-VALUE-AS-PUSH_SECRET' where id = 1;`
 5. Deploy the site, open `/admin`, press the bell button on every device that should be notified. On iPhone: add the site to the Home Screen first and open it from the icon.
+
+## Douar census (private)
+Run `supabase/20_census.sql` after `19_security_fixes.sql`, then redeploy. The tab is visible to the president and Admin accounts only; others need the census permission ticked under Accounts.
+Before recording health data, check CNDP authorization (law 09-08).
