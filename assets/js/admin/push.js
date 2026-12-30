@@ -23,7 +23,7 @@ export async function mountPush(btn, onPush) {
   btn.classList.remove('hidden');
   mobileBtn?.classList.remove('hidden');
   const paint = (on) => {
-    const label = on ? 'الإشعارات مفعلة' : 'تفعيل الإشعارات';
+    const label = on ? 'الإشعارات' : 'الإشعارات';
     const ico = icon(on ? 'bell' : 'bell-off', 'w-4 h-4');
     btn.innerHTML = `${ico}<span>${label}</span>`;
     btn.classList.toggle('bg-tyadGreen', on);
