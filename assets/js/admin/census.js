@@ -128,7 +128,7 @@ export function mount(el) {
     const year = new Date().getFullYear();
     const line = (l, v) => v ? `<p class="text-sm"><span class="text-slate-400 font-bold">${l}: </span>${esc(v)}</p>` : '';
     const { el: m, close } = modal(`<h3 class="font-black text-tyadDark mb-3">عائلة ${esc(h.family_name)} <span class="text-slate-400">(${h.census_people.length} أفراد)</span></h3>
-      <div class="space-y-1">${line('رب الأسرة', h.head_name)}${line('الهاتف', h.phone)}${line('الحي', h.area)}${line('الدخل', INCOME[h.income])}${line('الحاجيات', h.needs.join('، '))}${line('ملاحظات', h.notes)}${line('تاريخ الزيارة', fmtDate(h.visit_date))}</div>
+      <div class="space-y-1">${line('رب الأسرة', h.head_name)}${line('الهاتف', h.phone)}${line('الحي', h.area)}${line('الدخل', INCOME[h.income])}${line('الحاجيات', h.needs.join('، '))}${line('ملاحظات', h.notes)}${line('تاريخ الإحصاء', fmtDate(h.visit_date))}</div>
       <div class="mt-3 space-y-2">${h.census_people.map((p) => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
           <p class="text-sm font-black text-tyadDark">${esc(p.full_name || p.relation || 'فرد')}</p>
           <p class="text-xs text-slate-500">${esc([p.relation, p.sex === 'm' ? 'ذكر' : p.sex === 'f' ? 'أنثى' : '', p.birth_year ? `${p.birth_exact === false ? '≈ ' : ''}${year - p.birth_year} سنة${p.birth_exact ? ' (مؤكد)' : ''}` : '', p.schooling, p.grade, p.school].filter(Boolean).join(' • '))}</p>
@@ -171,7 +171,7 @@ export function mount(el) {
         <div><label class="lbl">الهاتف</label><input id="tel" class="inp" type="tel" dir="ltr" value="${esc(h.phone || '')}"></div>
         <div><label class="lbl">الحي</label><input id="area" class="inp" value="${esc(h.area || '')}"></div>
         <div><label class="lbl">الدخل</label><select id="inc" class="inp">${options(Object.entries(INCOME), h.income)}</select></div>
-        <div><label class="lbl">تاريخ الزيارة</label><input id="vd" type="date" class="inp" value="${esc(h.visit_date || new Date().toLocaleDateString('sv-SE'))}"></div>
+        <div><label class="lbl">تاريخ الإحصاء</label><input id="vd" type="date" class="inp" value="${esc(h.visit_date || new Date().toLocaleDateString('sv-SE'))}"></div>
       </div>
       <div><label class="lbl">موقع المنزل (اضغط على الخريطة)</label><div id="mini" dir="ltr" class="h-56 rounded-xl relative z-0" style="isolation:isolate"></div>
         <button type="button" id="here" class="btn bg-slate-100 text-xs mt-2">أنا أمام المنزل: استعمل موقعي</button></div>
