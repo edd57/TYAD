@@ -66,7 +66,6 @@ export function mount(el) {
     q('#headHost').innerHTML = tabHead({
       iconName: 'arrow-left-right',
       title: 'المصاريف',
-      countHtml: badge(`${frame.length} عملية`, 'orange'),
       addHtml: toolBtn('add', { id: 'add', label: 'تسجيل' }),
     });
     q('#add').onclick = () => editor();

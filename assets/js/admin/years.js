@@ -62,9 +62,9 @@ export function mountYearBar(host, onChange, { compact = false } = {}) {
     const cur = sel();
     tags.innerHTML = [...cur].sort((a, b) => b - a).map((y) => `<span data-chip class="shrink-0 inline-flex items-center gap-1 bg-tyadBlue text-white text-xs font-black pl-1 pr-2.5 py-1 rounded-lg">${y}<button type="button" data-rm="${y}" aria-label="إزالة ${y}" class="w-4 h-4 rounded flex items-center justify-center hover:bg-white/25"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>`).join('')
       || '<span class="text-xs text-slate-400 px-1">اختر سنة...</span>';
-    menu.innerHTML = allYears().map((y) => { const on = cur.includes(y);
-      return `<button type="button" role="option" aria-selected="${on}" data-y="${y}" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-bold ${on ? 'bg-blue-50 text-tyadBlue' : 'text-slate-700 hover:bg-slate-50'}"><span>${y}</span>${on ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' : ''}</button>`; }).join('')
-      + `<div class="flex gap-1.5 pt-2 mt-1 border-t border-slate-100"><button type="button" data-all class="btn !py-1.5 !px-2.5 text-[11px] bg-slate-100 text-slate-700 flex-1">كل السنوات</button><button type="button" data-cur class="btn !py-1.5 !px-2.5 text-[11px] bg-slate-100 text-slate-700 flex-1">السنة الحالية</button></div>`;
+    menu.innerHTML = `<div class="grid grid-cols-3 gap-1.5">` + allYears().map((y) => { const on = cur.includes(y);
+      return `<button type="button" role="option" aria-selected="${on}" data-y="${y}" class="min-h-[44px] rounded-xl border text-sm font-black ${on ? 'bg-tyadBlue border-tyadBlue text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-tyadBlue'}">${y}</button>`; }).join('') + '</div>'
+      + `<div class="flex gap-1.5 pt-2 mt-2 border-t border-slate-100"><button type="button" data-all class="btn !py-1.5 !px-2.5 text-[11px] bg-slate-100 text-slate-700 flex-1">كل السنوات</button><button type="button" data-cur class="btn !py-1.5 !px-2.5 text-[11px] bg-slate-100 text-slate-700 flex-1">السنة الحالية</button></div>`;
     fit();
   };
   // one line only: hide the oldest years that do not fit and show "…" (they stay reachable in the dropdown)

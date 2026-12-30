@@ -198,7 +198,6 @@ export function mount(el, ctx) {
     q('#headHost').innerHTML = tabHead({
       iconName: 'users',
       title: 'المنخرطون',
-      countHtml: badge(`${scoped.length} سجل`, 'blue'),
       addHtml: ctx.can('members.edit') ? toolBtn('add', { id: 'addBtn', label: 'إضافة' }) : '',
     });
     q('#addBtn')?.addEventListener('click', () => openEditor());

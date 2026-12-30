@@ -113,7 +113,6 @@ export function mount(el, ctx) {
     q('#headHost').innerHTML = tabHead({
       iconName: 'heart-handshake',
       title: 'التبرعات',
-      countHtml: badge(`${frame.length} عملية`, 'blue'),
       addHtml: toolBtn('add', { id: 'add', label: 'تسجيل' }),
     });
     q('#add').onclick = () => editor();
