@@ -136,24 +136,26 @@ export function mountNav(visible, onSelect, { isMember = false } = {}) {
           <div class="border-t border-slate-900/10 pt-3"></div>
         ` : ''}
         <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-action="logout" class="glass-sheet-item !text-red-600">
+            <span class="glass-sheet-icon !bg-red-500/10 !text-red-600">${icon('log-out', 'w-4 h-4')}</span>
+            <span class="text-xs font-extrabold text-right flex-1">تسجيل الخروج</span>
+          </button>
           <a href="/" class="glass-sheet-item">
             <span class="glass-sheet-icon">${icon('home', 'w-4 h-4')}</span>
             <span class="text-xs font-extrabold text-right flex-1">الرئيسية</span>
           </a>
           ${!isMember ? `
-            <button type="button" data-action="copyLink" class="glass-sheet-item">
-              <span class="glass-sheet-icon">${icon('link', 'w-4 h-4')}</span>
-              <span class="text-xs font-extrabold text-right flex-1">رابط الانخراط</span>
-            </button>
             <button type="button" data-action="push" class="glass-sheet-item hidden" id="pushBtnMobile">
               <span class="glass-sheet-icon">${icon('bell', 'w-4 h-4')}</span>
               <span class="text-xs font-extrabold text-right flex-1">الإشعارات</span>
             </button>
           ` : ''}
-          <button type="button" data-action="logout" class="glass-sheet-item !text-red-600">
-            <span class="glass-sheet-icon !bg-red-500/10 !text-red-600">${icon('log-out', 'w-4 h-4')}</span>
-            <span class="text-xs font-extrabold text-right flex-1">تسجيل الخروج</span>
-          </button>
+          ${!isMember ? `
+            <button type="button" data-action="copyLink" class="glass-sheet-item">
+              <span class="glass-sheet-icon">${icon('link', 'w-4 h-4')}</span>
+              <span class="text-xs font-extrabold text-right flex-1">رابط الانخراط</span>
+            </button>
+          ` : ''}
         </div>
       </div>
     `;

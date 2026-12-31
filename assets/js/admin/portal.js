@@ -179,7 +179,6 @@ function members(el) {
     q('#headHost').innerHTML = tabHead({
       iconName: 'users',
       title: 'المنخرطون',
-      countHtml: badge(`${scoped.length} سجل`, 'blue'),
     });
 
     q('#kpis').innerHTML = statStrip([
